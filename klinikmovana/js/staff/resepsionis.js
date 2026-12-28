@@ -26,17 +26,17 @@ Object.assign(pages, {
       <a class="btn" href="#janji" style="width:100%;text-align:center">Batal</a></div></form>`, {back:'janji', sub:'Semua kolom wajib diisi, kecuali yang bertanda "opsional".'}),
 
   ulang: () => R('janji','Jadwal Ulang', `${jadwalSaatIni()}<form id="fUlang">
-    ${card('Pilih Slot Jadwal Baru', `<div class="form-row"><label>Tanggal</label><input type="date" name="tanggal" value="${pilih.tglBaru}" required></div>
+    ${card('Pilih Slot Jadwal Baru', `<div class="form-row"><label>Tanggal</label><input type="date" name="tanggal" value="" required></div>
       <div class="form-row"><label>Pilih Jam</label><div class="row slots">${slotButtons(pilih.jamBaru)}</div></div>
       <div class="note ok slim">ⓘ &nbsp; Slot tersedia</div>`)}
-    ${card('Alasan Jadwal Ulang', field('','alasan','area','Pasien meminta perubahan jadwal','required'))}
+    ${card('Alasan Jadwal Ulang', field('','alasan','area','','required placeholder="Contoh: Pasien meminta perubahan jadwal"'))}
     <div class="actions">${link('Batal','janji')}<button class="btn primary">Simpan Perubahan</button></div></form>`, {back:'janji'}),
 
   diperbarui: () => R('janji','Jadwal Diperbarui', `<div class="note ok">Perubahan tersimpan. Alasan sudah dicatat.</div>
     ${card('Riwayat Perubahan', table(['Waktu','Tindakan','Jadwal Sebelumnya','Jadwal Baru','Alasan'], [`<tr><td>16 Nov 2026, 16.30</td><td>Jadwal ulang</td><td>18 Nov 2026, 10.00–11.00</td><td>${tgl(pilih.tglBaru)}, ${pilih.jamBaru}–${String(parseInt(pilih.jamBaru,10)+1).padStart(2,'0')}.00</td><td>${esc(pilih.alasan||'Pasien meminta perubahan jadwal')}</td></tr>`]))}`, {back:'janji'}),
 
   batalkan: () => R('janji','Batalkan Jadwal', `<p class="mb">Jadwal yang akan dibatalkan</p>${jadwalSaatIni()}
-    <form id="fBatal">${field('Alasan Pembatalan','alasan','area','Pasien berhalangan hadir','required')}
+    <form id="fBatal">${field('Alasan Pembatalan','alasan','area','','required placeholder="Contoh: Pasien berhalangan hadir"')}
     <p class="muted">Alasan dicatat dan tersimpan di riwayat perubahan.</p>
     <div class="actions">${link('Batal','janji')}<button class="btn primary">Simpan Perubahan</button></div></form>`, {back:'janji'}),
 

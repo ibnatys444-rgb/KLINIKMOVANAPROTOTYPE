@@ -1,6 +1,6 @@
 /* Pilihan yang sedang aktif */
 const pilih = {jadwal:jadwal[1], antrean:{nama:'Sari Wulandari',jam:'10.30',terapis:'Dewi',ruang:'Ruang Terapi 1',status:'Menunggu'}, penilaian:penilaian[0], rencana:rencana[5], program:program[0],
-  alasan:'', tglBaru:'2026-11-20', jamBaru:'10.00', tutup:{nama:'Andini Putri',capai:'Target tercapai',kondisi:'Pergerakan bahu membaik',lanjut:'Latihan mandiri di rumah',status:'Selesai'}};
+  alasan:'', tglBaru:'', jamBaru:'', tutup:{nama:'Andini Putri',capai:'Target tercapai',kondisi:'Pergerakan bahu membaik',lanjut:'Latihan mandiri di rumah',status:'Selesai'}};
 
 /* ===== Helper ===== */
 const go = h => { closeModal(); if (h === PAGE) return render(); simpan(); location.href = url(h); };
@@ -27,11 +27,11 @@ const slider = val => `<div class="pain"><div style="flex:1"><input type="range"
   <div class="pain-box"><span id="nyeriVal">${val}</span><small id="nyeriTxt">${level(val)}</small></div></div>`;
 function level(n){ return n==0 ? 'Tidak nyeri' : n<=3 ? 'Ringan' : n<=6 ? 'Sedang' : 'Berat'; }
 
-function layout(role, active, title, body, {back, sub, extra=''} = {}){
+function layout(role, active, title, body, {back, sub, extra='', className=''} = {}){
   const menu = role === 'Resepsionis'
     ? [['Jadwal Terapi','janji'],['Antrean','antrean'],['Data Pasien','pasien']]
     : [['Penilaian Awal','penilaian'],['Program Terapi','program'],['Catatan Sesi','catatan']];
-  return `<div class="layout"><aside class="sidebar"><div class="brand">Klinik Movana</div>
+  return `<div class="layout ${className}"><aside class="sidebar"><div class="brand">Klinik Movana</div>
     ${menu.map(([l,h])=>`<a class="nav ${h===active?'active':''}" href="#${h}">${l}</a>`).join('')}
     <a class="nav logout" href="#masuk">Keluar</a></aside>
     <main><div class="topbar"><div><div class="title">${back?`<a class="back" href="#${back}" style="text-decoration:none;color:inherit">←</a>`:''}<h1>${title}</h1></div>

@@ -1,3 +1,6 @@
+const versiTerapiAwal = {versi:1,tanggal:'2026-11-02',jumlahSesi:8,target:'Nyeri turun dari skala 6 ke 2',alasan:''};
+const versiTerapiAktif = p => p.riwayatRencana?.[p.riwayatRencana.length-1] || versiTerapiAwal;
+
 Object.assign(pages, {
   /* --- Terapis --- */
   penilaian: () => { const s = penilaian.filter(p=>p.sudah).length; return T('penilaian','Penilaian Awal', `
@@ -19,10 +22,10 @@ Object.assign(pages, {
     <p><b>Kebutuhan Terapi</b><br>Perlu program terapi: jika pasien memerlukan beberapa sesi.<br><br>Cukup 1 kali kunjungan: jika selesai dalam satu sesi.</p></div></div>`, {back:'penilaian'}); },
 
   program: () => T('program','Program', [
-    ['📋','Rencana Terapi','Buat rencana program terapi baru berdasarkan hasil penilaian awal pasien.','rencana'],
-    ['☑','Evaluasi dan Penyesuaian Program','Tinjau program terapi pasien dan sesuaikan target atau jumlah sesi.','evaluasi'],
-    ['⚑','Tutup Program','Akhiri program terapi pasien dengan status selesai atau dihentikan.','tutup']
-  ].map(([ic,t,d,to])=>`<div class="card menu"><div class="row"><span class="icon" style="margin:0">${ic}</span><div><h2>${t}</h2><p class="muted">${d}</p></div></div>${link('Pilih ›',to,'primary')}</div>`).join('')),
+    ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6M9 3h6v3H9zM7 5H5v16h14V5h-2M8 11h8M8 15h5"/><path d="M15 17l2 2 4-4"/></svg>','Rencana Terapi','Buat rencana program terapi baru berdasarkan hasil penilaian awal pasien.','rencana'],
+    ['<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 9l1.5 1.5L12 8M14 10h3M8 15l1.5 1.5L12 14M14 16h3"/></svg>','Evaluasi dan Penyesuaian Program','Tinjau program terapi pasien dan sesuaikan target atau jumlah sesi.','evaluasi'],
+    ['<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4m1 1h11l-2 4 2 4H7"/></svg>','Tutup Program','Akhiri program terapi pasien dengan status selesai atau dihentikan.','tutup']
+  ].map(([ic,t,d,to])=>`<div class="card menu"><div class="row"><span class="icon" style="margin:0">${ic}</span><div><h2>${t}</h2><p class="muted">${d}</p></div></div>${link('Pilih ›',to,'primary')}</div>`).join(''), {className:'program-page'}),
 
   rencana: () => { const n = rencana.filter(r=>r.ada).length; return T('program','Rencana Terapi', `
     <div class="grid2">${search('Cari nama pasien...')}<div class="field"><input type="date" value="2026-11-21"></div></div>
@@ -48,15 +51,42 @@ Object.assign(pages, {
     ${table(['Pasien','Program','Sesi'], program.map((p,i)=>`<tr class="click" data-act="eval" data-arg="${i}"><td>${p.nama}</td><td>${p.prog}</td><td>${({'Andi Pratama':'4 dari 8','Bima Saputra':'7 dari 10'})[p.nama]||p.sesi}</td></tr>`), '126 pasien')}
     <p class="muted">Pilih pasien untuk melihat ringkasan progress seluruh sesi.</p>`, {back:'program'}),
 
-  ringkasan: () => { const p = pilih.program; return T('program','Ringkasan Progress dan Penyesuaian Rencana', `
-    ${card('Data Pasien', `<div class="grid2">${info([['Pasien',p.nama],['Sesi','4 dari 8']])}${info([['Program',p.prog]])}</div>`)}
-    <div class="grid2"><div>${card('Rencana Terapi', `${cols([['Target','Nyeri turun dari skala 6 ke 2'],['Jumlah Sesi','8 sesi']])}<div class="row between" style="margin-top:14px"><b>4 dari 8 sesi selesai</b><span>4 sesi tersisa</span></div><div class="progress">${[...Array(8).keys()].map(i=>`<i class="${i<4?'on':''}"></i>`).join('')}</div>`)}
+  ringkasan: () => { const p = pilih.program, versi = versiTerapiAktif(p), selesai = 4, sisa = Math.max(0, versi.jumlahSesi - selesai); return T('program','Ringkasan Progress dan Penyesuaian Rencana', `
+    ${card('Data Pasien', `<div class="grid2">${info([['Pasien',p.nama],['Sesi',selesai+' dari '+versi.jumlahSesi]])}${info([['Program',p.prog]])}</div>`)}
+    <div class="grid2"><div>${card('Rencana Terapi', `${cols([['Target',versi.target],['Jumlah Sesi',versi.jumlahSesi+' sesi']])}<div class="row between" style="margin-top:14px"><b>${selesai} dari ${versi.jumlahSesi} sesi selesai</b><span>${sisa} sesi tersisa</span></div><div class="progress">${[...Array(versi.jumlahSesi).keys()].map(i=>`<i class="${i<selesai?'on':''}"></i>`).join('')}</div>`)}
     ${card('Riwayat Sesi', table(['Sesi','Tanggal','Skala Nyeri (sebelum → sesudah)'], [['2','6 → 5'],['5','5 → 5'],['9','5 → 4'],['12','4 → 4']].map(([d,n],i)=>`<tr><td>${i+1}</td><td>${d} Nov 2026</td><td>${n}</td></tr>`)))}</div>
-    <form id="fSesuaikan"><h3 class="mb">Sesuaikan Rencana</h3><label>Jumlah sesi baru</label><div class="row mb">${btn('−','step','',-1)}<input type="number" name="sesi" id="sesiBaru" value="10" min="4" style="width:90px;text-align:center">${btn('+','step','',1)}</div>
-    ${field('Target baru','target','text','Nyeri turun dari skala 6 ke 2','required')}${field('Tanggal perubahan','tanggal','date','2026-11-16','required')}${field('Alasan perubahan','alasan','area','Target terapi belum tercapai sepenuhnya','required')}
+    <form id="fSesuaikan"><h3 class="mb">Sesuaikan Rencana</h3><label>Jumlah sesi baru</label><div class="row mb">${btn('−','step','',-1)}<input type="number" name="sesi" id="sesiBaru" value="${versi.jumlahSesi}" min="4" required style="width:90px;text-align:center">${btn('+','step','',1)}</div>
+    ${field('Target baru','target','text','','required placeholder="Contoh: Nyeri berkurang hingga skala 2"')}${field('Tanggal perubahan','tanggal','date','','required')}<small class="muted field-hint">Contoh: tanggal saat rencana diperbarui.</small>${field('Alasan perubahan','alasan','area','','required placeholder="Contoh: Target belum tercapai karena pasien masih merasakan nyeri."')}
     <p class="muted">Perubahan disimpan sebagai versi baru. Versi lama tetap tersimpan.</p><div class="actions">${link('Batal','evaluasi')}<button class="btn primary">Simpan perubahan</button></div></form></div>`, {back:'evaluasi'}); },
 
-  versi: () => T('program','Detail Versi 1', card(`Rencana Terapi Nyeri Lutut · Versi 1`, cols([['Tanggal Dibuat','2 November 2026'],['Jumlah Sesi','8 sesi'],['Target','Nyeri turun dari skala 6 ke 2'],['Status','Arsip']])), {back:'ringkasan'}),
+  versi: () => {
+    const p = pilih.program, daftar = p.riwayatRencana || [versiTerapiAwal], aktif = daftar[daftar.length-1];
+    const sebelumnya = daftar[daftar.length-2] || aktif;
+    const riwayat = daftar.slice(0,-1);
+    return T('program','Rencana Terapi Diperbarui', `
+      ${card(`Rencana Aktif · Versi ${aktif.versi}`, `<div class="versi-active-grid">
+        <div><small>Pasien</small><span>${esc(p.nama)}</span></div>
+        <div><small>Jumlah Sesi</small><span>${sebelumnya.jumlahSesi} → ${aktif.jumlahSesi} sesi</span></div>
+        <div><small>Target</small><span>${esc(aktif.target)}</span></div>
+        <div><small>Status</small>${badge('Aktif')}</div>
+        <div><small>Tanggal perubahan</small><b>${tgl(aktif.tanggal)}</b></div>
+        <div><small>Alasan perubahan</small><b>${esc(aktif.alasan || 'Rencana awal')}</b></div>
+      </div>`,'tint')}
+      ${card('Riwayat Versi', table(['Versi','Tanggal','Jumlah Sesi','Alasan Perubahan','Status','Aksi'], riwayat.length
+        ? riwayat.map((v,i)=>`<tr><td>Versi ${v.versi}</td><td>${tgl(v.tanggal)}</td><td>${v.jumlahSesi}</td><td>${esc(v.alasan || 'Rencana awal')}</td><td>${badge('Arsip')}</td><td>${btn('Lihat detail','lihatVersi','sm',i)}</td></tr>`)
+        : ['<tr><td colspan="6" class="muted">Belum ada versi sebelumnya.</td></tr>']))}`, {back:'ringkasan',className:'versi-page'});
+  },
+  versiDetail: () => {
+    const p = pilih.program, v = p.riwayatRencana[pilih.versiDetail];
+    const tanggalDibuat = new Date(v.tanggal+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+    const namaProgram = p.prog.replace(/^Rehabilitasi\s+/i,'');
+    return T('program',`Detail Versi ${v.versi}`, card(`Rencana Terapi ${namaProgram} · Versi ${v.versi}`, `<div class="versi-detail-grid">
+      <div><small>Tanggal Dibuat</small><span>${tanggalDibuat}</span></div>
+      <div><small>Jumlah Sesi</small><span>${v.jumlahSesi} sesi</span></div>
+      <div><small>Target</small><span>${esc(v.target)}</span></div>
+      <div><small>Status</small>${badge('Arsip')}</div>
+    </div>`), {back:'versi',className:'versi-page'});
+  },
 
   tutup: () => T('program','Tutup Program', `<h3 class="mb">Pilih pasien</h3>
     ${table(['Pasien','Program','Sesi','Status'], program.map((p,i)=>`<tr class="click" data-act="pilihTutup" data-arg="${i}"><td>${p.nama}</td><td>${p.prog}</td><td>${p.sesi}</td><td>${badge(p.status, p.status==='Dihentikan'?'stop':p.status==='Selesai'?'done':'')}</td></tr>`), '126 pasien')}
@@ -65,11 +95,12 @@ Object.assign(pages, {
   formTutup: () => { const p = pilih.program; return T('program','Tutup Program', `
     ${card('Data Pasien', `<div class="grid2">${info([['Pasien',p.nama],['Sesi',p.sesi+' sesi']])}${info([['Program',p.prog],['Status Program',badge(p.status)]])}</div>`)}
     <form id="fTutup">${card('', field('Pencapaian target','capai','text','','required placeholder="Target tercapai: nyeri berkurang dari skala 6 menjadi 2"')+field('Kondisi akhir pasien','kondisi','text','','required placeholder="Pergerakan lutut membaik"')+field('Catatan lanjutan','lanjut','area','','required placeholder="Latihan mandiri di rumah"'))}
-    ${card('', `<label>Status penutupan</label><div class="row">${['Selesai','Dihentikan'].map((s,i)=>`<label class="option"><input type="radio" name="status" value="${s}" ${i?'':'checked'}>${s}</label>`).join('')}</div>`)}
+    ${card('', `<label>Status penutupan</label><div class="close-status-options" role="radiogroup" aria-label="Status penutupan">${['Selesai','Dihentikan'].map((s,i)=>`<label class="close-status-option"><input type="radio" name="status" value="${s}" ${i?'':'checked'}>${s}</label>`).join('')}</div>
+    <div id="alasanPenutupan" class="field" hidden><label for="alasanTutup">Keterangan Alasan</label><input id="alasanTutup" type="text" name="alasan" disabled placeholder="Tuliskan alasan program dihentikan"></div>`)}
     <div class="actions">${link('Batal','tutup')}<button class="btn primary">Simpan Status</button></div></form>`, {back:'tutup'}); },
 
   ditutup: () => { const t = pilih.tutup; return T('program','Program Ditutup', `
-    ${card('Program Tertutup', cols([['Pasien',t.nama],['Pencapaian Target',t.capai],['Kondisi Akhir',t.kondisi],['Catatan Lanjutan',t.lanjut]]))}
+    ${card('Program Tertutup', cols([['Pasien',t.nama],['Pencapaian Target',t.capai],['Kondisi Akhir',t.kondisi],['Catatan Lanjutan',t.lanjut], ...(t.status==='Dihentikan'?[['Keterangan Alasan',t.alasan]]:[])]))}
     <div class="note">🔒 &nbsp;Sesi baru tidak dapat ditambahkan karena program sudah ditutup.</div>
     ${card('Status Program', `${badge(t.status, t.status==='Dihentikan'?'stop':'done')}<p style="margin-top:20px">Ditutup pada 16 November 2026</p>`)}`, {back:'tutup'}); },
 

@@ -1,14 +1,15 @@
 /* ===== Aksi tombol (data-act) ===== */
 const actions = {
   tutupModal: closeModal,
-  ulang: i => { pilih.jadwal = jadwal[i]; pilih.jamBaru = '10.00'; go('ulang'); },
-  batal: i => { pilih.jadwal = jadwal[i]; go('batalkan'); },
+  ulang: i => { pilih.jadwal = jadwal[i]; pilih.tglBaru = ''; pilih.jamBaru = ''; pilih.alasan = ''; go('ulang'); },
+  batal: i => { pilih.jadwal = jadwal[i]; pilih.alasan = ''; go('batalkan'); },
   checkin: i => { pilih.antrean = antrean[i]; go('checkin'); },
   noshow: i => { pilih.antrean = antrean[i]; go('noshow'); },
   profil: i => { pilih.pasien = pasien[i]; go('profil'); },
   nilai: i => { pilih.penilaian = penilaian[i]; go('nilai'); },
   buatRencana: i => { pilih.rencana = rencana[i]; go('buatRencana'); },
   eval: i => { pilih.program = program[i]; go('ringkasan'); },
+  lihatVersi: i => { pilih.versiDetail = +i; go('versiDetail'); },
   pilihTutup: i => { pilih.program = program[i]; go('formTutup'); },
   step: n => { const el = $('#sesiBaru'); el.value = Math.max(+el.min || 1, +el.value + +n); },
   tanyaCheckin: () => confirmBox('?','Konfirmasi Check-in',`Apakah pasien ${esc(pilih.antrean.nama)} sudah hadir dan akan dilakukan check-in?`, btn('Batal','tutupModal')+btn('Ya, Check-in','yaCheckin','primary')),
@@ -55,7 +56,18 @@ const submits = {
     pilih.rencana.ada = true;
     sukses('Rencana Terapi Berhasil Disimpan', `${pilih.rencana.nama} · ${esc(d.sesi)} sesi · ${d.frek}<br>Status program: Sedang Berjalan.`, 'rencana');
   },
-  fSesuaikan: d => go('versi'),
+  fSesuaikan: d => {
+    const p = pilih.program;
+    const versiLama = p.riwayatRencana || [{...versiTerapiAwal}];
+    p.riwayatRencana = [...versiLama, {
+      versi: versiLama[versiLama.length-1].versi + 1,
+      tanggal: d.tanggal,
+      jumlahSesi: Number(d.sesi),
+      target: d.target,
+      alasan: d.alasan
+    }];
+    go('versi');
+  },
   fTutup: d => { pilih.program.status = d.status; pilih.tutup = {nama:pilih.program.nama, ...d}; go('ditutup'); },
   fSesi: () => sukses('Catatan Sesi Berhasil Disimpan', 'Sari Wulandari · Sesi ke-3', 'catatan'),
   fLatihan: (d, form) => {
@@ -117,6 +129,17 @@ document.addEventListener('input', e => {
     }
     updateRingkasan();
   }
+});
+
+document.addEventListener('change', e => {
+  if (!e.target.matches('#fTutup input[name="status"]')) return;
+  const alasan = $('#alasanPenutupan');
+  const input = alasan.querySelector('input[name="alasan"]');
+  const tampilkanAlasan = e.target.value === 'Dihentikan';
+  alasan.hidden = !tampilkanAlasan;
+  alasan.querySelector('label').classList.toggle('req', tampilkanAlasan);
+  input.required = tampilkanAlasan;
+  input.disabled = !tampilkanAlasan;
 });
 
 document.addEventListener('submit', e => {

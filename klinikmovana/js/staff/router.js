@@ -22,6 +22,7 @@ const PATH = {
   "evaluasi": "pages/terapis/evaluasi.html",
   "ringkasan": "pages/terapis/ringkasan-progress.html",
   "versi": "pages/terapis/detail-versi.html",
+  "versiDetail": "pages/terapis/detail-versi-arsip.html",
   "tutup": "pages/terapis/tutup-program.html",
   "formTutup": "pages/terapis/form-tutup-program.html",
   "ditutup": "pages/terapis/program-ditutup.html",

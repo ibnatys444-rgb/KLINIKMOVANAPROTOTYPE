@@ -66,12 +66,18 @@ label{display:block;font-weight:600;font-size:13px;margin-bottom:6px}
 input:not([type=radio]):not([type=range]):not([type=checkbox]),select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff}
 textarea{min-height:80px;resize:vertical}
 .field{margin-bottom:14px}
+.field-hint{display:block;margin:-8px 0 14px;font-size:12px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 .with-side{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:20px;align-items:start}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
 .slot{min-width:64px}
 .option{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;font-weight:500;cursor:pointer}
 .option:has(input:checked){background:var(--soft);border-color:var(--primary)}
+.close-status-options{display:flex;gap:10px;flex-wrap:wrap}
+.close-status-option{position:relative;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:9px 18px;margin:0;background:#fff;font-weight:600;cursor:pointer}
+.close-status-option:has(input:checked){background:var(--primary);border-color:var(--primary);color:#fff}
+.close-status-option input{position:absolute;width:1px;height:1px;opacity:0}
+.close-status-option:has(input:focus-visible){outline:2px solid var(--primary);outline-offset:2px}
 input[type=radio],input[type=checkbox],input[type=range]{accent-color:var(--primary)}
 .pain{display:flex;gap:16px;align-items:center}
 .pain input{width:100%}
@@ -90,6 +96,38 @@ input[type=radio],input[type=checkbox],input[type=range]{accent-color:var(--prim
 .ticket{font-size:34px;font-weight:800;background:var(--soft);padding:10px 36px;border-radius:8px}
 .menu{display:flex;justify-content:space-between;align-items:center;gap:16px}
 .menu h2{font-size:21px;margin-bottom:4px}
+.program-page .sidebar{width:180px;padding:18px 12px 12px;gap:6px}
+.program-page .brand{font-size:16px;margin:0 3px 14px}
+.program-page .nav{padding:8px 10px;border-radius:7px;font-size:11px}
+.program-page main{padding:24px}
+.program-page .topbar{margin-bottom:18px}
+.program-page .title h1{font-size:24px}
+.program-page .user{font-size:11px}
+.program-page .card.menu{padding:18px;margin-bottom:12px;border-radius:10px}
+.program-page .menu .row{gap:18px}
+.program-page .menu h2{font-size:18px;margin-bottom:3px}
+.program-page .menu p{font-size:11px}
+.program-page .menu .icon{width:36px;height:36px;flex:0 0 36px;margin:0;border:0;border-radius:9px;font-size:18px}
+.program-page .menu .icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.program-page .menu>.btn{padding:7px 14px;font-size:11px;border-radius:6px}
+.versi-page .sidebar{width:180px;padding:18px 12px 12px;gap:6px}
+.versi-page .brand{font-size:16px;margin:0 3px 14px}
+.versi-page .nav{padding:8px 10px;border-radius:7px;font-size:11px}
+.versi-page main{padding:24px}
+.versi-page .topbar{margin-bottom:18px}
+.versi-page .title h1{font-size:24px}
+.versi-page .user{font-size:11px}
+.versi-page .card{padding:16px;border-radius:10px;margin-bottom:18px}
+.versi-page .card h3{font-size:13px;margin-bottom:18px}
+.versi-active-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 16px;font-size:12px}
+.versi-active-grid small{display:block;color:var(--muted);margin-bottom:8px}
+.versi-active-grid span{display:block}
+.versi-detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;font-size:12px}
+.versi-detail-grid small{display:block;color:var(--muted);margin-bottom:8px}
+.versi-detail-grid span{display:block}
+.versi-page .table-card{margin:0}
+.versi-page td{font-size:12px}
+.versi-page .btn.sm{padding:6px 12px;font-size:11px}
 .progress{display:flex;gap:6px;margin-top:16px}
 .progress i{flex:1;height:8px;border:1px solid var(--line)}
 .progress i.on{background:var(--primary);border-color:var(--primary)}
@@ -112,6 +150,11 @@ input[type=radio],input[type=checkbox],input[type=range]{accent-color:var(--prim
   .sidebar{width:100%;height:auto;position:static}
   main{padding:24px 16px}
   .with-side,.grid2{grid-template-columns:1fr}
+  .program-page .sidebar{width:100%}
+  .program-page main{padding:24px 16px}
+  .versi-page .sidebar{width:100%}
+  .versi-page main{padding:24px 16px}
+  .versi-active-grid,.versi-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 .with-side>div .card.tint .info,.with-side>div:last-child .card .info{grid-template-columns:96px 1fr}
 
