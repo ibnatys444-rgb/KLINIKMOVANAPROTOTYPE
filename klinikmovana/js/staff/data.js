@@ -21,7 +21,7 @@ const antrean = [
 ].map(([nama,jam,terapis,r,status]) => ({nama,jam,terapis,ruang:'Ruang Terapi '+r,status}));
 
 const pasien = [
-  ['Aini Rana Salsabil','0876425287879','20 Nov 2026','27/05/1996','Perempuan','Rina Salsabil','081355501234'],
+  ['Aini Rana Salsabil','0876-4252-87879','20 Nov 2026','27/05/1996','Perempuan','Rina Salsabil','081355501234'],
   ['Andi Pratama','0812-3456-7890','12 Nov 2026','09/11/1988','Laki-laki','Dinda Pratama','081234567891'],
   ['Andini Putri','0813-2200-4411','09 Nov 2026','21/04/2001','Perempuan','Rina Putri','081322004412'],
   ['Bima Saputra','0821-7788-1020','30 Okt 2026','15/01/1979','Laki-laki','Dewi Saputra','082177881021'],

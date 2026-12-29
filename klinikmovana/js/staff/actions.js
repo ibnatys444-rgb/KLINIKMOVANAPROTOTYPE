@@ -5,7 +5,16 @@ const actions = {
   batal: i => { pilih.jadwal = jadwal[i]; pilih.alasan = ''; go('batalkan'); },
   checkin: i => { pilih.antrean = antrean[i]; go('checkin'); },
   noshow: i => { pilih.antrean = antrean[i]; go('noshow'); },
-  profil: i => { pilih.pasien = pasien[i]; go('profil'); },
+  profil: i => { delete pilih.jadwalPasien; pilih.pasien = pasien[i]; go('profil'); },
+  profilJadwal: i => {
+    const j = jadwal[Number(i)];
+    if (!j) return alert('Jadwal pasien tidak ditemukan.');
+    const p = pasienTerjadwal(j);
+    if (!p) return alert('Data pasien untuk jadwal tersebut tidak ditemukan.');
+    pilih.pasien = p;
+    pilih.jadwalPasien = j;
+    go('profil');
+  },
   nilai: i => { pilih.penilaian = penilaian[i]; go('nilai'); },
   buatRencana: i => {
     pilih.rencana = rencana[i];

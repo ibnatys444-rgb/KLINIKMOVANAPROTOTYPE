@@ -7,8 +7,14 @@ let halamanAntrean = 1;
 let tanggalFilterAntrean = '2026-11-20';
 let cariAntrean = '';
 let statusFilterAntrean = '';
+const formatNomorTelepon = nomor => {
+  const teks = String(nomor || '');
+  if (teks.includes('-')) return teks;
+  const digit = teks.replace(/\D/g,'');
+  return digit.length > 8 ? `${digit.slice(0,4)}-${digit.slice(4,8)}-${digit.slice(8)}` : teks;
+};
 const detailPasienJanji = [
-  ['Aini Rana Salsabil','0876425287879','27/05/1996','Perempuan','Rina Salsabil','081355501234'],
+  ['Aini Rana Salsabil','0876-4252-87879','27/05/1996','Perempuan','Rina Salsabil','081355501234'],
   ['Andi Pratama','0812-3456-7890','09/11/1988','Laki-laki','Dinda Pratama','081234567891'],
   ['Andini Putri','0813-2200-4411','21/04/2001','Perempuan','Rina Putri','081322004412'],
   ['Bima Saputra','0821-7788-1020','15/01/1979','Laki-laki','Dewi Saputra','082177881021'],
@@ -156,6 +162,75 @@ function rincianWaktuJadwal(j) {
   return {tanggal:`${match[3]}-${bulan}-${String(match[1]).padStart(2,'0')}`,jam:match[4]};
 }
 
+function terapisJadwalPasien(p) {
+  const nomor = String(p[1] || '').replace(/\D/g,'');
+  const jadwalPasien = jadwal
+    .filter(j => j.nama === p[0] || (nomor && String(j.telp || '').replace(/\D/g,'') === nomor))
+    .map(j => ({j,waktu:rincianWaktuJadwal(j)}))
+    .sort((a,b) => String(b.waktu?.tanggal || '').localeCompare(String(a.waktu?.tanggal || '')) ||
+      String(b.waktu?.jam || '').localeCompare(String(a.waktu?.jam || '')));
+  const terbaru = jadwalPasien[0]?.j;
+  return terbaru?.terapis || terbaru?.th || '—';
+}
+
+function riwayatKunjunganContoh(j) {
+  const identitas = `${j.nama || ''}|${j.telp || ''}`;
+  let seed = 0;
+  for (const karakter of identitas) seed = (seed * 31 + karakter.charCodeAt(0)) % 997;
+  const jumlah = 3 + seed % 3;
+  const jarakHari = 5 + seed % 4;
+  const waktuJadwal = rincianWaktuJadwal(j);
+  const dasar = new Date(`${waktuJadwal?.tanggal || '2026-11-20'}T00:00:00`);
+  if (!waktuJadwal) dasar.setDate(dasar.getDate() - seed % 14);
+  const status = ['Selesai','Menunggu'];
+  const adaNoShow = ['Andi Pratama','Sari Wulandari'].includes(j.nama);
+  const jam = ['09.00–10.00','10.00–11.00','11.00–12.00','13.00–14.00','14.00–15.00'];
+  return Array.from({length:jumlah},(_,i)=>{
+    const tanggal = new Date(dasar);
+    tanggal.setDate(tanggal.getDate() - (jumlah-i-1)*jarakHari);
+    return {
+      tanggal:`${tanggal.getFullYear()}-${String(tanggal.getMonth()+1).padStart(2,'0')}-${String(tanggal.getDate()).padStart(2,'0')}`,
+      jam:jam[(seed+i)%jam.length],
+      status:adaNoShow && i === 1 ? 'No-show' : status[(seed+i)%status.length]
+    };
+  }).reverse();
+}
+
+function daftarPasienDariJadwal() {
+  const daftar = [];
+  const posisi = new Map();
+  jadwal.forEach((j,i) => {
+    const nama = String(j.nama || '').trim();
+    if (!nama) return;
+    const nomor = String(j.telp || '').replace(/\D/g,'');
+    const kunci = nomor ? `tel:${nomor}` : `nama:${nama.toLowerCase()}`;
+    const tanggal = rincianWaktuJadwal(j)?.tanggal || '';
+    const index = posisi.get(kunci);
+    if (index === undefined) {
+      posisi.set(kunci,daftar.length);
+      daftar.push({j,i,tanggal});
+    } else if (tanggal && (!daftar[index].tanggal || tanggal > daftar[index].tanggal)) {
+      daftar[index] = {j,i,tanggal};
+    }
+  });
+  return daftar.sort((a,b) => {
+    if (a.tanggal && b.tanggal) return a.i - b.i;
+    if (a.tanggal) return -1;
+    if (b.tanggal) return 1;
+    const diHalamanAkhir = nama => ['budi hartono','rina oktavia'].includes(String(nama || '').toLowerCase());
+    if (diHalamanAkhir(a.j.nama) !== diHalamanAkhir(b.j.nama)) {
+      return Number(diHalamanAkhir(a.j.nama)) - Number(diHalamanAkhir(b.j.nama));
+    }
+    return a.i - b.i;
+  });
+}
+
+function pasienTerjadwal(j) {
+  const nomor = String(j.telp || '').replace(/\D/g,'');
+  const berdasarkanNomor = pasien.find(p => nomor && String(p[1] || '').replace(/\D/g,'') === nomor);
+  return berdasarkanNomor || pasien.find(p => p[0] === j.nama);
+}
+
 function sinkronkanAntreanDenganJadwal() {
   for (const item of antrean) if (!item.tanggal) item.tanggal = '2026-11-20';
   for (const j of jadwal) {
@@ -231,8 +306,8 @@ Object.assign(pages, {
       const i = awal + offset;
       const dibatalkan = j.statusJadwal === 'Dibatalkan' || j.s === 'Batal';
       const kelasBaris = dibatalkan ? 'jadwal-dibatalkan' : j.statusJadwal === 'Dijadwalkan ulang' ? 'jadwal-diubah' : '';
-      return `<tr class="${kelasBaris}"><td>${i+1}</td><td>${esc(j.nama)}</td><td>${esc(j.telp)}</td>
-      <td>${j.waktu?esc(j.waktu):'<span class="muted">Belum ada</span>'}</td><td>${esc(j.terapis)||'—'}</td>
+      return `<tr class="${kelasBaris}"><td>${i+1}</td><td>${esc(j.nama)}</td><td>${esc(formatNomorTelepon(j.telp))}</td>
+      <td>${j.waktu?esc(j.waktu):'<span class="muted">Belum ada</span>'}</td><td>${esc(j.terapis || j.th)||'—'}</td>
       <td>${j.waktu && !dibatalkan?btn('Jadwal ulang','ulang','soft sm',i)+' '+btn('Batal','batal','pink sm',i):'—'}</td></tr>`;
     });
     return R('janji','Janji Terapi', `
@@ -426,13 +501,15 @@ buat: () => {
     <div class="actions">${link('Kembali ke Antrean','antrean')}</div>`),
 
   pasien: () => {
-    const hasil = pasien.map((p,i)=>({p,i})).filter(({p})=>`${p[0]} ${p[1]}`.toLowerCase().includes(cariPasien.toLowerCase()));
+    pastikanDataJanji();
+    sinkronkanPasienJanji();
+    const hasil = daftarPasienDariJadwal().filter(({j})=>`${j.nama} ${j.telp} ${formatNomorTelepon(j.telp)}`.toLowerCase().includes(cariPasien.toLowerCase()));
     const total = hasil.length;
     const jumlahHalaman = Math.max(1,Math.ceil(total/barisPerHalamanPasien));
     halamanPasien = Math.min(halamanPasien,jumlahHalaman);
     const awal = (halamanPasien-1)*barisPerHalamanPasien;
     const akhir = Math.min(awal+barisPerHalamanPasien,total);
-    const baris = hasil.slice(awal,akhir).map(({p,i})=>`<tr class="click" data-act="profil" data-arg="${i}"><td>${p[0]}</td><td>${p[1]}</td><td>${p[2]}</td></tr>`);
+    const baris = hasil.slice(awal,akhir).map(({j,i,tanggal})=>`<tr class="click" data-act="profilJadwal" data-arg="${i}"><td>${esc(j.nama)}</td><td>${esc(formatNomorTelepon(j.telp))}</td><td>${tanggal?esc(tgl(tanggal)):'Belum ada data'}</td></tr>`);
     const tombolHalaman = Array.from({length:jumlahHalaman},(_,i)=>`<button type="button" class="${i+1===halamanPasien?'on':''}" data-page-pasien="${i+1}">${i+1}</button>`).join(' ');
     const pager = `<div class="pager"><span>Menampilkan ${total?awal+1:0}–${akhir} dari ${total} pasien</span><span>10 baris per halaman &nbsp; Halaman ${halamanPasien} dari ${jumlahHalaman} &nbsp;<button type="button" data-page-pasien="${halamanPasien-1}" ${halamanPasien===1?'disabled':''}>‹</button> ${tombolHalaman} <button type="button" data-page-pasien="${halamanPasien+1}" ${halamanPasien===jumlahHalaman?'disabled':''}>›</button></span></div>`;
     return R('pasien','Pasien', `<div class="field"><input id="cariPasien" class="search" type="search" value="${esc(cariPasien)}" placeholder="Cari nama atau nomor telepon"></div>
@@ -440,9 +517,13 @@ buat: () => {
       <p class="muted">Pilih satu nama untuk membuka profil dan riwayat kunjungan.</p>`);
   },
 
-  profil: () => { const p = pilih.pasien || pasien[0]; return R('pasien','Data Pasien', `
-    ${card('Identitas Pasien', cols([['Nama',p[0]],['Jenis Kelamin','Laki-laki'],['Tanggal Lahir','12 Mei 1998'],['Nomor Telepon',p[1]],['Kontak Darurat','Rina Pratama, 0813-5550-1234']]))}
-    ${card('Riwayat Kunjungan', table(['Tanggal','Jam','Terapis','Status Kehadiran'], [['18','10.00–11.00','Menunggu'],['12','10.00–11.00','No-show'],['9','10.00–11.00','Selesai'],['5','09.00–10.00','Selesai'],['2','09.00–10.00','Selesai']].map(([d,j,s])=>`<tr><td>${d} Nov 2026</td><td>${j}</td><td>Rani</td><td>${badge(s,warnaStatus(s))}</td></tr>`)))}
+  profil: () => { const p = pilih.pasien || pasien[0], j = pilih.jadwalPasien;
+    const nama = j?.nama || p[0], nomor = j?.telp || p[1];
+    const terapis = j ? j.terapis || j.th || '—' : terapisJadwalPasien(p);
+    const riwayat = riwayatKunjunganContoh(j || {nama,telp:nomor,terapis});
+    return R('pasien','Data Pasien', `
+    ${card('Identitas Pasien', cols([['Nama',nama],['Jenis Kelamin','Laki-laki'],['Tanggal Lahir','12 Mei 1998'],['Nomor Telepon',formatNomorTelepon(nomor)],['Terapis',terapis],['Kontak Darurat','Rina Pratama, 0813-5550-1234']]))}
+    ${card('Riwayat Kunjungan', table(['Tanggal','Jam','Terapis','Status Kehadiran'], riwayat.map(item=>`<tr><td>${esc(tgl(item.tanggal))}</td><td>${esc(item.jam)}</td><td>${esc(terapis==='—'?'Belum ditentukan':terapis)}</td><td>${badge(item.status,warnaStatus(item.status))}</td></tr>`)))}
     ${card('Informasi Klinis','<div class="note" style="margin:0">🔒 Hanya dapat diakses oleh terapis.</div>')}`, {back:'pasien'}); }
 });
 
