@@ -6,7 +6,7 @@ const pilih = {jadwal:jadwal[1], antrean:{nama:'Sari Wulandari',jam:'10.30',tera
 const go = h => { closeModal(); if (h === PAGE) return render(); simpan(); location.href = url(h); };
 const tgl = iso => iso ? new Date(iso+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}) : '';
 const badge = (t, c='') => `<span class="badge ${c}">${esc(t)}</span>`;
-const warnaStatus = s => ({'Menunggu':'wait','No-show':'red','Selesai':'done'}[s] || '');
+const warnaStatus = s => ({'Menunggu':'wait','No-show':'red','Dihentikan':'stop','Selesai':'done'}[s] || '');
 const btn = (label, act, cls='', arg='') => `<button type="button" class="btn ${cls}" data-act="${act}" data-arg="${arg}">${label}</button>`;
 const link = (label, to, cls='') => `<a class="btn ${cls}" href="#${to}">${label}</a>`;
 const info = rows => `<dl class="info">${rows.map(([k,v]) => `<dt>${k}</dt><dd>: ${v}</dd>`).join('')}</dl>`;
@@ -18,8 +18,10 @@ const field = (label, name, type='text', val='', attr='') =>
     : `<input type="${type}" name="${name}" value="${esc(val)}" ${attr}>`}</div>`;
 const select = (label, name, opts, placeholder) =>
   `<div class="field"><label>${label}</label><select name="${name}" required><option value="">${placeholder}</option>${opts.map(o=>`<option>${o}</option>`).join('')}</select></div>`;
-const table = (heads, rows, total) => `<div class="table-card"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>${total ? `
-  <div class="pager"><span>Menampilkan 1–10 dari ${total}</span><span>10 baris per halaman &nbsp;<button disabled>‹</button> <button class="on">1</button> <button>2</button> <button>3</button> <button>›</button></span></div>` : ''}</div>`;
+const table = (heads, rows, total, customPager) => {
+  const pager = total ? customPager || `<div class="pager"><span>Menampilkan 1–10 dari ${total}</span><span>10 baris per halaman &nbsp;<button disabled>‹</button> <button class="on">1</button> <button>2</button> <button>3</button> <button>›</button></span></div>` : '';
+  return `<div class="table-card"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>${pager}</div>`;
+};
 const search = ph => `<div class="field"><input class="search" type="search" placeholder="${ph}"></div>`;
 const chips = list => `<div class="chips">${list.map(([l,f],i)=>`<button class="chip ${i?'':'on'}" data-filter="${f}">${l}</button>`).join('')}</div>`;
 const slider = val => { const nilai = Math.max(0,Math.min(10,Number(val)||0)); return `<div class="pain"><div class="pain-track"><input class="pain-range" type="range" name="nyeri" min="0" max="10" value="${nilai}" style="--range-progress:${nilai*10}%">
@@ -48,7 +50,22 @@ const confirmBox = (icon, title, text, buttons, cls='') => modal(`<div class="ic
 
 const dataPasien = a => card('👤 Data Pasien', info([['Nama Lengkap',esc(a.nama)],['Nomor Telepon','081234567890'],['Jenis Kelamin','Perempuan'],['Tanggal Lahir','12/08/2004 (22 tahun)'],['Kontak Darurat','-']]));
 const jadwalKartu = (a, status) => card('📅 Jadwal Terapi', info([['Tanggal','20/11/2026'],['Jam Janji',a.jam],['Terapis',a.terapis],['Ruangan',a.ruang], ...(status?[['Status Pelayanan',badge(a.status,warnaStatus(a.status))],['Status Kehadiran','-']]:[])]));
-const jadwalSaatIni = () => card('Jadwal Saat Ini', `<div class="grid2">${info([['Tanggal','18 November 2026'],['Terapis','Rani']])}${info([['Jam','10.00 – 11.00 WIB'],['Ruangan','Ruang Terapi 2']])}</div>`);
+const jadwalSaatIni = () => {
+  const jadwalAktif = pilih.jadwal || {};
+  const waktu = rincianWaktuJadwal(jadwalAktif);
+  const antreanAktif = waktu && antrean.find(a => a.nama === jadwalAktif.nama && a.tanggal === waktu.tanggal && a.jam === waktu.jam);
+  const [jamMulai, menitMulai] = (waktu?.jam || '').split('.');
+  const jam = waktu
+    ? `${String(jamMulai).padStart(2,'0')}.${menitMulai} – ${String((Number(jamMulai)+1)%24).padStart(2,'0')}.${menitMulai} WIB`
+    : '-';
+  const tanggal = waktu
+    ? new Date(`${waktu.tanggal}T00:00:00`).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})
+    : jadwalAktif.waktu || 'Belum ada';
+  return card('Jadwal Saat Ini', `<div class="grid2">
+    ${info([['Tanggal',esc(tanggal)],['Terapis',esc(jadwalAktif.terapis || jadwalAktif.th || antreanAktif?.terapis || '-')]])}
+    ${info([['Jam',esc(jam)],['Ruangan',esc(jadwalAktif.ruang || jadwalAktif.r || antreanAktif?.ruang || 'Ruang Terapi 2')]])}
+  </div>`);
+};
 
 const pages = {
   masuk: () => `<div class="login"><div class="card"><h2>Klinik Movana</h2><p class="muted">Masuk sebagai</p>${link('Resepsionis','janji','primary')}${link('Terapis','penilaian')}</div></div>`

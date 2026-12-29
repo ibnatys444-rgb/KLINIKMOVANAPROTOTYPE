@@ -1,5 +1,8 @@
 let halamanJanji = 1;
 const barisPerHalamanJanji = 10;
+let halamanPasien = 1;
+const barisPerHalamanPasien = 10;
+let cariPasien = '';
 let halamanAntrean = 1;
 let tanggalFilterAntrean = '2026-11-20';
 let cariAntrean = '';
@@ -226,9 +229,11 @@ Object.assign(pages, {
     const akhir = Math.min(awal + barisPerHalamanJanji, total);
     const baris = jadwal.slice(awal, akhir).map((j, offset) => {
       const i = awal + offset;
-      return `<tr><td>${i+1}</td><td>${esc(j.nama)}</td><td>${esc(j.telp)}</td>
+      const dibatalkan = j.statusJadwal === 'Dibatalkan' || j.s === 'Batal';
+      const kelasBaris = dibatalkan ? 'jadwal-dibatalkan' : j.statusJadwal === 'Dijadwalkan ulang' ? 'jadwal-diubah' : '';
+      return `<tr class="${kelasBaris}"><td>${i+1}</td><td>${esc(j.nama)}</td><td>${esc(j.telp)}</td>
       <td>${j.waktu?esc(j.waktu):'<span class="muted">Belum ada</span>'}</td><td>${esc(j.terapis)||'—'}</td>
-      <td>${j.waktu?btn('Jadwal ulang','ulang','soft sm',i)+' '+btn('Batal','batal','pink sm',i):'—'}</td></tr>`;
+      <td>${j.waktu && !dibatalkan?btn('Jadwal ulang','ulang','soft sm',i)+' '+btn('Batal','batal','pink sm',i):'—'}</td></tr>`;
     });
     return R('janji','Janji Terapi', `
     <div class="chips"><button class="chip on" data-filter="">Semua tanggal</button><button class="chip" data-filter="20 Nov 2026">Hari ini</button>
@@ -357,18 +362,18 @@ buat: () => {
 `, {back:'janji', sub:'Semua kolom wajib diisi, kecuali yang bertanda "opsional".'});
 },
 
-  ulang: () => R('janji','Jadwal Ulang', `${jadwalSaatIni()}<form id="fUlang">
-    ${card('Pilih Slot Jadwal Baru', `<div class="form-row"><label>Tanggal</label><input type="date" name="tanggal" value="" required></div>
-      <div class="form-row"><label>Pilih Jam</label><div class="row slots">${slotButtons(pilih.jamBaru)}</div></div>
-      <div class="note ok slim">ⓘ &nbsp; Slot tersedia</div>`)}
-    ${card('Alasan Jadwal Ulang', field('','alasan','area','','required placeholder="Contoh: Pasien meminta perubahan jadwal"'))}
+  ulang: () => R('janji','Jadwal Ulang', `<p class="mb">Jadwal yang akan dijadwalkan ulang</p>${jadwalSaatIni()}<form id="fUlang">
+    ${card('Pilih Slot Jadwal Baru', `<div class="form-row"><label>Tanggal *</label><input type="date" name="tanggal" value="" required></div>
+      <div class="form-row"><label>Pilih Jam *</label><div class="row slots" role="group" aria-label="Pilih jam" aria-required="true">${slotButtons(pilih.jamBaru)}</div></div>
+      <div id="slotInfo" class="note ok slim" hidden>ⓘ &nbsp; Slot tersedia</div>`)}
+    ${card('Alasan Jadwal Ulang', field('Alasan *','alasan','area','','required placeholder="Contoh: Pasien meminta perubahan jadwal"'))}
     <div class="actions">${link('Batal','janji')}<button class="btn primary">Simpan Perubahan</button></div></form>`, {back:'janji'}),
 
   diperbarui: () => R('janji','Jadwal Diperbarui', `<div class="note ok">Perubahan tersimpan. Alasan sudah dicatat.</div>
     ${card('Riwayat Perubahan', table(['Waktu','Tindakan','Jadwal Sebelumnya','Jadwal Baru','Alasan'], [`<tr><td>16 Nov 2026, 16.30</td><td>Jadwal ulang</td><td>18 Nov 2026, 10.00–11.00</td><td>${tgl(pilih.tglBaru)}, ${pilih.jamBaru}–${String(parseInt(pilih.jamBaru,10)+1).padStart(2,'0')}.00</td><td>${esc(pilih.alasan||'Pasien meminta perubahan jadwal')}</td></tr>`]))}`, {back:'janji'}),
 
   batalkan: () => R('janji','Batalkan Jadwal', `<p class="mb">Jadwal yang akan dibatalkan</p>${jadwalSaatIni()}
-    <form id="fBatal">${field('Alasan Pembatalan','alasan','area','','required placeholder="Contoh: Pasien berhalangan hadir"')}
+    <form id="fBatal">${field('Alasan Pembatalan *','alasan','area','','required placeholder="Contoh: Pasien berhalangan hadir"')}
     <p class="muted">Alasan dicatat dan tersimpan di riwayat perubahan.</p>
     <div class="actions">${link('Batal','janji')}<button class="btn primary">Simpan Perubahan</button></div></form>`, {back:'janji'}),
 
@@ -420,9 +425,20 @@ buat: () => {
     ${card('', info([['Nama Lengkap',esc(pilih.antrean.nama)],['Jadwal Terapi',`${tanggalAntreanTampil(pilih.antrean.tanggal||pilih.antrean.tgl)}, ${esc(pilih.antrean.jam)}`],['Terapis',esc(pilih.antrean.terapis)],['Ruangan',esc(pilih.antrean.ruang)],['Status Kehadiran',badge('No-show','red')]]))}
     <div class="actions">${link('Kembali ke Antrean','antrean')}</div>`),
 
-  pasien: () => R('pasien','Pasien', `${search('Cari nama atau nomor telepon')}
-    ${table(['Nama','Nomor Telepon','Kunjungan Terakhir'], pasien.map((p,i)=>`<tr class="click" data-act="profil" data-arg="${i}"><td>${p[0]}</td><td>${p[1]}</td><td>${p[2]}</td></tr>`), '126 pasien')}
-    <p class="muted">Pilih satu nama untuk membuka profil dan riwayat kunjungan.</p>`),
+  pasien: () => {
+    const hasil = pasien.map((p,i)=>({p,i})).filter(({p})=>`${p[0]} ${p[1]}`.toLowerCase().includes(cariPasien.toLowerCase()));
+    const total = hasil.length;
+    const jumlahHalaman = Math.max(1,Math.ceil(total/barisPerHalamanPasien));
+    halamanPasien = Math.min(halamanPasien,jumlahHalaman);
+    const awal = (halamanPasien-1)*barisPerHalamanPasien;
+    const akhir = Math.min(awal+barisPerHalamanPasien,total);
+    const baris = hasil.slice(awal,akhir).map(({p,i})=>`<tr class="click" data-act="profil" data-arg="${i}"><td>${p[0]}</td><td>${p[1]}</td><td>${p[2]}</td></tr>`);
+    const tombolHalaman = Array.from({length:jumlahHalaman},(_,i)=>`<button type="button" class="${i+1===halamanPasien?'on':''}" data-page-pasien="${i+1}">${i+1}</button>`).join(' ');
+    const pager = `<div class="pager"><span>Menampilkan ${total?awal+1:0}–${akhir} dari ${total} pasien</span><span>10 baris per halaman &nbsp; Halaman ${halamanPasien} dari ${jumlahHalaman} &nbsp;<button type="button" data-page-pasien="${halamanPasien-1}" ${halamanPasien===1?'disabled':''}>‹</button> ${tombolHalaman} <button type="button" data-page-pasien="${halamanPasien+1}" ${halamanPasien===jumlahHalaman?'disabled':''}>›</button></span></div>`;
+    return R('pasien','Pasien', `<div class="field"><input id="cariPasien" class="search" type="search" value="${esc(cariPasien)}" placeholder="Cari nama atau nomor telepon"></div>
+      ${table(['Nama','Nomor Telepon','Kunjungan Terakhir'],baris,`${total} pasien`,pager)}
+      <p class="muted">Pilih satu nama untuk membuka profil dan riwayat kunjungan.</p>`);
+  },
 
   profil: () => { const p = pilih.pasien || pasien[0]; return R('pasien','Data Pasien', `
     ${card('Identitas Pasien', cols([['Nama',p[0]],['Jenis Kelamin','Laki-laki'],['Tanggal Lahir','12 Mei 1998'],['Nomor Telepon',p[1]],['Kontak Darurat','Rina Pratama, 0813-5550-1234']]))}
@@ -445,12 +461,29 @@ document.addEventListener('click', e => {
     return;
   }
   const tombol = e.target.closest('[data-page-janji]');
-  if (!tombol || tombol.disabled) return;
-  halamanJanji = Number(tombol.dataset.pageJanji);
-  render();
+  if (tombol && !tombol.disabled) {
+    halamanJanji = Number(tombol.dataset.pageJanji);
+    render();
+    return;
+  }
+  const tombolPasien = e.target.closest('[data-page-pasien]');
+  if (tombolPasien && !tombolPasien.disabled) {
+    halamanPasien = Number(tombolPasien.dataset.pagePasien);
+    render();
+  }
 });
 
 document.addEventListener('input', e => {
+  if (e.target.id === 'cariPasien') {
+    const posisi = e.target.selectionStart;
+    cariPasien = e.target.value;
+    halamanPasien = 1;
+    render();
+    const input = $('#cariPasien');
+    input?.focus();
+    if (input && posisi !== null) input.setSelectionRange(posisi,posisi);
+    return;
+  }
   if (e.target.id !== 'cariAntrean') return;
   const posisi = e.target.selectionStart;
   cariAntrean = e.target.value;

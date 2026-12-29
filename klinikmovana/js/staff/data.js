@@ -51,9 +51,9 @@ const rencana = [
 ].map(([nama,tujuan,tgl,ada]) => ({nama,tujuan,tgl,ada:!!ada}));
 
 const program = [
-  ['Andi Pratama','Rehabilitasi Nyeri Lutut','8 dari 8'],['Andini Putri','Terapi Nyeri Punggung','2 dari 6'],
-  ['Bima Saputra','Pemulihan Bahu','10 dari 10'],['Citra Lestari','Terapi Nyeri Leher','3 dari 6'],
-  ['Budi Hartono','Pemulihan Punggung','2 dari 8'],['Budi Santoso','Rehabilitasi Pergelangan','3 dari 6'],
+  ['Andi Pratama','Rehabilitasi Nyeri Lutut','4 dari 8'],['Andini Putri','Terapi Nyeri Punggung','2 dari 6'],
+  ['Bima Saputra','Pemulihan Bahu','7 dari 10'],['Budi Hartono','Pemulihan Punggung','2 dari 8'],
+  ['Budi Santoso','Rehabilitasi Pergelangan','3 dari 6'],['Citra Lestari','Terapi Nyeri Leher','3 dari 6'],
   ['Dewi Lestari','Pemulihan Bahu','5 dari 8'],['Hendra Wijaya','Terapi Nyeri Leher','3 dari 6'],
   ['Rina Kartika','Terapi Nyeri Punggung','2 dari 6'],['Rizky Maulana','Pemulihan Lutut','4 dari 8']
 ].map(([nama,prog,sesi]) => ({nama,prog,sesi,status:'Aktif'}));

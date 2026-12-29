@@ -1,5 +1,26 @@
 ﻿const versiTerapiAwal = {versi:1,tanggal:'2026-11-02',jumlahSesi:8,target:'Nyeri turun dari skala 6 ke 2',alasan:''};
-const versiTerapiAktif = p => p.riwayatRencana?.[p.riwayatRencana.length-1] || versiTerapiAwal;
+const hitungSesiProgram = p => {
+  const cocok = String(p.sesi || '').match(/(\d+)\s+dari\s+(\d+)/i);
+  const selesaiTersimpan = Number(p.sesiSelesai);
+  const totalTersimpan = Number(p.totalSesi);
+  const selesai = p.sesiSelesai != null && Number.isFinite(selesaiTersimpan) ? selesaiTersimpan : Number(cocok?.[1] || 0);
+  const jumlahSesi = p.totalSesi != null && Number.isFinite(totalTersimpan) && totalTersimpan > 0
+    ? totalTersimpan
+    : Number(cocok?.[2]) || versiTerapiAwal.jumlahSesi;
+  return {selesai:Math.max(0,selesai),jumlahSesi};
+};
+const versiTerapiAktif = p => p.riwayatRencana?.[p.riwayatRencana.length-1] || {
+  ...versiTerapiAwal,
+  jumlahSesi:hitungSesiProgram(p).jumlahSesi
+};
+const detailPenutupanProgram = p => {
+  const detail = p.penutupan || (pilih.tutup?.nama === p.nama ? pilih.tutup : {
+    nama:p.nama,capai:'Belum dicatat',kondisi:'Belum dicatat',lanjut:'Belum dicatat',status:p.status,alasan:''
+  });
+  p.penutupan = detail;
+  pilih.tutup = {...detail,nama:p.nama,status:p.status};
+  return pilih.tutup;
+};
 
 let tanggalPenilaian = '';
 let tanggalPenilaianDipilih = false;
@@ -88,12 +109,12 @@ function rincianJadwalTerapis(j) {
 }
 
 function rentangJamPenilaian(jam, jamAkhir) {
-  if (jamAkhir) return `${jam} â€“ ${jamAkhir}`;
+  if (jamAkhir) return `${jam} - ${jamAkhir}`;
   const match = String(jam || '').match(/^(\d{1,2})\.(\d{2})$/);
-  if (!match) return jam || 'â€”';
+  if (!match) return jam || '-';
   let menit = Number(match[2]) + 30, jamSelesai = Number(match[1]);
   if (menit >= 60) { menit -= 60; jamSelesai++; }
-  return `${jam} â€“ ${String(jamSelesai).padStart(2,'0')}.${String(menit).padStart(2,'0')}`;
+  return `${jam} - ${String(jamSelesai).padStart(2,'0')}.${String(menit).padStart(2,'0')}`;
 }
 
 function sinkronkanPenilaianTerapis() {
@@ -159,10 +180,10 @@ Object.assign(pages, {
     const jumlahHalaman = Math.max(1,Math.ceil(hasil.length/10));
     halamanPenilaian = Math.min(halamanPenilaian,jumlahHalaman);
     const awal = (halamanPenilaian-1)*10;
-    const baris = hasil.slice(awal,awal+10).map(({p,i},offset)=>{const sudah=hasilPenilaianLengkap(p);return `<tr><td>${awal+offset+1}</td><td>${esc(p.nama)}</td><td>${esc(p.tujuan||'Belum diisi')}</td><td>${esc(p.jam||'â€”')}</td>
+    const baris = hasil.slice(awal,awal+10).map(({p,i},offset)=>{const sudah=hasilPenilaianLengkap(p);return `<tr><td>${awal+offset+1}</td><td>${esc(p.nama)}</td><td>${esc(p.tujuan||'Belum diisi')}</td><td>${esc(p.jam||'-')}</td>
       <td>${sudah?badge('Sudah Dinilai','done'):badge('Belum Dinilai')}</td><td>${btn(sudah?'Lihat Penilaian':'Catat Penilaian','nilai','sm',i)}</td></tr>`;});
     const tombolHalaman = Array.from({length:jumlahHalaman},(_,i)=>`<button type="button" class="${halamanPenilaian===i+1?'on':''}" data-page-penilaian="${i+1}">${i+1}</button>`).join('');
-    const footer = `<div class="pager"><span>${hasil.length?`${awal+1}â€“${Math.min(awal+10,hasil.length)}`:'0'} dari ${hasil.length} pasien</span><span class="nilai-pager-controls">10 baris per halaman &nbsp; Halaman ${halamanPenilaian} dari ${jumlahHalaman} <button type="button" data-page-penilaian="${halamanPenilaian-1}" ${halamanPenilaian===1?'disabled':''}>â€¹</button>${tombolHalaman}<button type="button" data-page-penilaian="${halamanPenilaian+1}" ${halamanPenilaian===jumlahHalaman?'disabled':''}>â€º</button></span></div>`;
+    const footer = `<div class="pager"><span>${hasil.length?`${awal+1}&ndash;${Math.min(awal+10,hasil.length)}`:'0'} dari ${hasil.length} pasien</span><span class="nilai-pager-controls">10 baris per halaman &nbsp; Halaman ${halamanPenilaian} dari ${jumlahHalaman} <button type="button" data-page-penilaian="${halamanPenilaian-1}" ${halamanPenilaian===1?'disabled':''}>&lsaquo;</button>${tombolHalaman}<button type="button" data-page-penilaian="${halamanPenilaian+1}" ${halamanPenilaian===jumlahHalaman?'disabled':''}>&rsaquo;</button></span></div>`;
     const daftar = table(['No.','Nama Pasien','Tujuan Kunjungan','Jadwal Terapi','Status','Aksi'],baris).replace('</table></div>',`</table>${footer}</div>`);
     return T('penilaian','Penilaian Awal', `
       <div class="penilaian-list-controls"><input id="cariPenilaian" class="search" type="search" value="${esc(cariPenilaian)}" placeholder="Cari nama pasien..."><div class="field"><input id="tanggalPenilaian" type="date" value="${tanggalPenilaian}"></div></div>
@@ -173,6 +194,7 @@ Object.assign(pages, {
   nilai: () => {
     sinkronkanPenilaianTerapis();
     const p = pilih.penilaian, h = p.hasil || {};
+    const inisial = p.nama.split(/\s+/).map(n=>n[0]).join('').slice(0,2).toUpperCase();
     const opsiKebutuhan = [
       ['Perlu program terapi (beberapa sesi)','Pasien akan menjalani rangkaian terapi lanjutan.'],
       ['Cukup 1 kali kunjungan','Penanganan dapat diselesaikan dalam satu kali sesi kunjungan.']
@@ -180,18 +202,18 @@ Object.assign(pages, {
     return T('penilaian','Penilaian Awal', `<div class="nilai-layout">
       <form id="fNilai" class="nilai-form">
         <section class="card tint nilai-pasien">
-          <div class="nilai-identitas"><span class="nilai-avatar" aria-hidden="true">â™Ÿ</span><strong>${esc(p.nama)}</strong></div>
+          <div class="nilai-identitas"><span class="nilai-avatar" aria-hidden="true">${esc(inisial)}</span><strong>${esc(p.nama)}</strong></div>
           <div class="nilai-tujuan"><span>Tujuan Kunjungan</span><p>${esc(p.tujuan || 'Belum dicatat')}</p></div>
         </section>
         ${card('', field('Area Keluhan *','area','text',h.area,'required placeholder="Tuliskan area keluhan pasien..."'),'nilai-section')}
-        ${card('', `<label class="req">Kondisi nyeri saat ini (0â€“10)</label>${slider(h.nyeri ?? 2)}<p class="nilai-hint">Geser untuk memilih. 0 = tidak nyeri, 10 = sangat nyeri.</p>`,'nilai-section')}
+        ${card('', `<label class="req">Kondisi nyeri saat ini (0-10)</label>${slider(h.nyeri ?? 2)}<p class="nilai-hint">Geser untuk memilih. 0 = tidak nyeri, 10 = sangat nyeri.</p>`,'nilai-section')}
         ${card('', field('Keterbatasan Aktivitas *','batas','text',h.batas,'required placeholder="Tuliskan aktivitas yang terbatas..."'),'nilai-section')}
         ${card('', field('Catatan Hasil Pemeriksaan','periksa','text',h.periksa,'placeholder="Tuliskan hasil pemeriksaan awal..."'),'nilai-section')}
         ${card('', `<label class="req">Kebutuhan Terapi</label><div class="nilai-opsi">${opsiKebutuhan.map(([judul,deskripsi])=>`<label class="option"><input type="radio" name="butuh" value="${esc(judul)}" required ${h.butuh===judul?'checked':''}><span><b>${esc(judul)}</b><small>${esc(deskripsi)}</small></span></label>`).join('')}</div>`,'nilai-section')}
         <div class="actions nilai-actions"><button class="btn primary">Simpan Penilaian</button></div>
       </form>
-      <aside class="card tint nilai-panduan"><h2>â“˜ Panduan Penilaian Awal</h2>
-        <section><h3>Skala Nyeri (0â€“10)</h3><p>Pilih nilai yang sesuai dengan tingkat nyeri pasien saat ini.</p><ul><li>0 = Tidak nyeri</li><li>10 = Sangat nyeri</li></ul></section>
+      <aside class="card tint nilai-panduan"><h2>Panduan Penilaian Awal</h2>
+        <section><h3>Skala Nyeri (0-10)</h3><p>Pilih nilai yang sesuai dengan tingkat nyeri pasien saat ini.</p><ul><li>0 = Tidak nyeri</li><li>10 = Sangat nyeri</li></ul></section>
         <section><h3>Kebutuhan Terapi</h3><p>Perlu program terapi: jika pasien memerlukan beberapa sesi terapi lanjutan.</p><p>Cukup 1 kali kunjungan: jika penanganan dapat diselesaikan dalam satu sesi.</p></section>
       </aside>
     </div>`, {back:'penilaian', className:'nilai-page'});
@@ -211,7 +233,7 @@ Object.assign(pages, {
 
   buatRencana: () => { const r = pilih.rencana, p=penilaian.find(x=>x.nama===r.nama), h=p?.hasil||{}, plan=r.detail||p?.rencanaData||{}; if(!hasilPenilaianLengkap(p)||p.hasil.butuh!=='Perlu program terapi (beberapa sesi)') return T('program','Buat Rencana Terapi', `${card('Pasien Belum Memenuhi Syarat Program','Rencana lanjutan hanya tersedia setelah Penilaian Awal lengkap dan pasien membutuhkan beberapa sesi terapi.','tint')}<div class="actions">${link('Kembali ke Rencana','rencana')}${p?btn('Buka Penilaian Awal','nilai','primary',penilaian.indexOf(p)):link('Buka Penilaian Awal','penilaian')}</div>`, {back:'rencana',sub:'Pilih pasien dengan penilaian lengkap yang membutuhkan terapi lanjutan.'}); return T('program','Buat Rencana Terapi', `
     <div class="rencana-form-content">
-      ${card('Informasi Pasien', cols([['Nama Lengkap',r.nama],['Tujuan Kunjungan',r.tujuan],['Terapis',p?.terapis||'â€”'],['Tanggal Penilaian',r.tgl]]),'tint rencana-pasien-card')}
+      ${card('Informasi Pasien', cols([['Nama Lengkap',r.nama],['Tujuan Kunjungan',r.tujuan],['Terapis',p?.terapis||'-'],['Tanggal Penilaian',r.tgl]]),'tint rencana-pasien-card')}
       ${card('Hasil Penilaian Awal', info([['Area keluhan',esc(h.area)],['Skala nyeri (0-10)',`${esc(h.nyeri)}/10 (${level(h.nyeri)})`],['Keterbatasan aktivitas',esc(h.batas)],['Catatan hasil pemeriksaan',esc(h.periksa||'Tidak ada catatan')],['Kebutuhan terapi',esc(h.butuh)]]),'rencana-hasil-card')}
       <form id="fRencana" class="rencana-form">
         <div class="rencana-form-grid">
@@ -229,25 +251,29 @@ Object.assign(pages, {
     </div>`, {back:'rencana', sub:'Susun rencana terapi berdasarkan hasil penilaian awal pasien.', className:'rencana-form-page'}); },
 
   evaluasi: () => T('program','Evaluasi Rencana Terapi', `<h3 class="mb">Pilih pasien</h3>
-    ${table(['Pasien','Program','Sesi'], program.map((p,i)=>`<tr class="click" data-act="eval" data-arg="${i}"><td>${p.nama}</td><td>${p.prog}</td><td>${({'Andi Pratama':'4 dari 8','Bima Saputra':'7 dari 10'})[p.nama]||p.sesi}</td></tr>`), '126 pasien')}
+    ${table(['Pasien','Program','Sesi'], program.map((p,i)=>({p,i})).sort((a,b)=>a.p.nama.localeCompare(b.p.nama,'id')).map(({p,i})=>{const sesi=hitungSesiProgram(p);return `<tr class="click" data-act="eval" data-arg="${i}"><td>${p.nama}</td><td>${p.prog}</td><td>${sesi.selesai} dari ${sesi.jumlahSesi}</td></tr>`;}), '126 pasien')}
     <p class="muted">Pilih pasien untuk melihat ringkasan progress seluruh sesi.</p>`, {back:'program'}),
 
-  ringkasan: () => { const p = pilih.program, versi = versiTerapiAktif(p), selesai = 4, sisa = Math.max(0, versi.jumlahSesi - selesai); return T('program','Ringkasan Progress dan Penyesuaian Rencana', `
+  ringkasan: () => { const p = pilih.program, progres = hitungSesiProgram(p), versi = versiTerapiAktif(p), selesai = progres.selesai, sisa = Math.max(0, versi.jumlahSesi - selesai);
+    const riwayat = p.riwayatSesi?.length
+      ? p.riwayatSesi.slice(0,selesai).map((s,i)=>`<tr><td>${esc(s.nomor||i+1)}</td><td>${esc(s.tanggal? tgl(s.tanggal):'-')}</td><td>${esc(s.nyeriSebelum??'-')} → ${esc(s.nyeriSesudah??'-')}</td></tr>`)
+      : [['2',6,5],['5',5,5],['9',3,6],['12',4,4]].slice(0,selesai).map(([d,sebelum,sesudah],i)=>`<tr><td>${i+1}</td><td>${d} Nov 2026</td><td>${sebelum} → ${sesudah}</td></tr>`);
+    return T('program','Ringkasan Progress dan Penyesuaian Rencana', `
     ${card('Data Pasien', `<div class="grid2">${info([['Pasien',p.nama],['Sesi',selesai+' dari '+versi.jumlahSesi]])}${info([['Program',p.prog]])}</div>`)}
     <div class="grid2"><div>${card('Rencana Terapi', `${cols([['Target',versi.target],['Jumlah Sesi',versi.jumlahSesi+' sesi']])}<div class="row between" style="margin-top:14px"><b>${selesai} dari ${versi.jumlahSesi} sesi selesai</b><span>${sisa} sesi tersisa</span></div><div class="progress">${[...Array(versi.jumlahSesi).keys()].map(i=>`<i class="${i<selesai?'on':''}"></i>`).join('')}</div>`)}
-    ${card('Riwayat Sesi', table(['Sesi','Tanggal','Skala Nyeri (sebelum â†’ sesudah)'], [['2','6 â†’ 5'],['5','5 â†’ 5'],['9','5 â†’ 4'],['12','4 â†’ 4']].map(([d,n],i)=>`<tr><td>${i+1}</td><td>${d} Nov 2026</td><td>${n}</td></tr>`)))}</div>
-    <form id="fSesuaikan"><h3 class="mb">Sesuaikan Rencana</h3><label>Jumlah sesi baru</label><div class="row mb">${btn('âˆ’','step','',-1)}<input type="number" name="sesi" id="sesiBaru" value="${versi.jumlahSesi}" min="4" required style="width:90px;text-align:center">${btn('+','step','',1)}</div>
-    ${field('Target baru','target','text','','required placeholder="Contoh: Nyeri berkurang hingga skala 2"')}${field('Tanggal perubahan','tanggal','date','','required')}<small class="muted field-hint">Contoh: tanggal saat rencana diperbarui.</small>${field('Alasan perubahan','alasan','area','','required placeholder="Contoh: Target belum tercapai karena pasien masih merasakan nyeri."')}
+    ${card('Riwayat Sesi', table(['Sesi','Tanggal','Skala Nyeri (sebelum → sesudah)'], riwayat))}</div>
+    <form id="fSesuaikan"><h3 class="mb">Sesuaikan Rencana</h3><label for="sesiBaru">Jumlah sesi baru *</label><div class="session-count-control">${btn('-','step','',-1)}<input type="number" name="sesi" id="sesiBaru" value="${versi.jumlahSesi}" min="${Math.max(4,selesai)}" required style="width:80px;max-width:80px;box-sizing:border-box;text-align:center">${btn('+','step','',1)}</div>
+    ${field('Target baru *','target','text','','required placeholder="Contoh: Nyeri berkurang hingga skala 2"')}${field('Tanggal perubahan *','tanggal','date','','required')}<small class="muted field-hint">Contoh: tanggal saat rencana diperbarui.</small>${field('Alasan perubahan *','alasan','area','','required placeholder="Contoh: Target belum tercapai karena pasien masih merasakan nyeri."')}
     <p class="muted">Perubahan disimpan sebagai versi baru. Versi lama tetap tersimpan.</p><div class="actions">${link('Batal','evaluasi')}<button class="btn primary">Simpan perubahan</button></div></form></div>`, {back:'evaluasi'}); },
 
   versi: () => {
-    const p = pilih.program, daftar = p.riwayatRencana || [versiTerapiAwal], aktif = daftar[daftar.length-1];
+    const p = pilih.program, daftar = p.riwayatRencana?.length ? p.riwayatRencana : [versiTerapiAktif(p)], aktif = daftar[daftar.length-1];
     const sebelumnya = daftar[daftar.length-2] || aktif;
     const riwayat = daftar.slice(0,-1);
     return T('program','Rencana Terapi Diperbarui', `
-      ${card(`Rencana Aktif Â· Versi ${aktif.versi}`, `<div class="versi-active-grid">
+      ${card(`Rencana Aktif - Versi ${aktif.versi}`, `<div class="versi-active-grid">
         <div><small>Pasien</small><span>${esc(p.nama)}</span></div>
-        <div><small>Jumlah Sesi</small><span>${sebelumnya.jumlahSesi} â†’ ${aktif.jumlahSesi} sesi</span></div>
+        <div><small>Jumlah Sesi</small><span>${sebelumnya.jumlahSesi} menjadi ${aktif.jumlahSesi} sesi</span></div>
         <div><small>Target</small><span>${esc(aktif.target)}</span></div>
         <div><small>Status</small>${badge('Aktif')}</div>
         <div><small>Tanggal perubahan</small><b>${tgl(aktif.tanggal)}</b></div>
@@ -261,7 +287,7 @@ Object.assign(pages, {
     const p = pilih.program, v = p.riwayatRencana[pilih.versiDetail];
     const tanggalDibuat = new Date(v.tanggal+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
     const namaProgram = p.prog.replace(/^Rehabilitasi\s+/i,'');
-    return T('program',`Detail Versi ${v.versi}`, card(`Rencana Terapi ${namaProgram} Â· Versi ${v.versi}`, `<div class="versi-detail-grid">
+    return T('program',`Detail Versi ${v.versi}`, card(`Rencana Terapi ${namaProgram} - Versi ${v.versi}`, `<div class="versi-detail-grid">
       <div><small>Tanggal Dibuat</small><span>${tanggalDibuat}</span></div>
       <div><small>Jumlah Sesi</small><span>${v.jumlahSesi} sesi</span></div>
       <div><small>Target</small><span>${esc(v.target)}</span></div>
@@ -273,17 +299,24 @@ Object.assign(pages, {
     ${table(['Pasien','Program','Sesi','Status'], program.map((p,i)=>`<tr class="click" data-act="pilihTutup" data-arg="${i}"><td>${p.nama}</td><td>${p.prog}</td><td>${p.sesi}</td><td>${badge(p.status, p.status==='Dihentikan'?'stop':p.status==='Selesai'?'done':'')}</td></tr>`), '126 pasien')}
     <p class="muted">Pilih pasien untuk menutup program.</p>`, {back:'program'}),
 
-  formTutup: () => { const p = pilih.program; return T('program','Tutup Program', `
-    ${card('Data Pasien', `<div class="grid2">${info([['Pasien',p.nama],['Sesi',p.sesi+' sesi']])}${info([['Program',p.prog],['Status Program',badge(p.status)]])}</div>`)}
-    <form id="fTutup">${card('', field('Pencapaian target','capai','text','','required placeholder="Target tercapai: nyeri berkurang dari skala 6 menjadi 2"')+field('Kondisi akhir pasien','kondisi','text','','required placeholder="Pergerakan lutut membaik"')+field('Catatan lanjutan','lanjut','area','','required placeholder="Latihan mandiri di rumah"'))}
-    ${card('', `<label>Status penutupan</label><div class="close-status-options" role="radiogroup" aria-label="Status penutupan">${['Selesai','Dihentikan'].map((s,i)=>`<label class="close-status-option"><input type="radio" name="status" value="${s}" ${i?'':'checked'}>${s}</label>`).join('')}</div>
+  formTutup: () => { const p = pilih.program;
+    if (p.status === 'Dihentikan' || p.status === 'Selesai') {
+      detailPenutupanProgram(p);
+      return pages.ditutup();
+    }
+    return T('program','Tutup Program', `
+    ${card('Data Pasien', `<div class="grid2">${info([['Pasien',p.nama],['Sesi',p.sesi+' sesi']])}${info([['Program',p.prog],['Status Program',badge(p.status,warnaStatus(p.status))]])}</div>`)}
+    <form id="fTutup">${card('', field('Pencapaian target *','capai','text','','required placeholder="Target tercapai: nyeri berkurang dari skala 6 menjadi 2"')+field('Kondisi akhir pasien *','kondisi','text','','required placeholder="Pergerakan lutut membaik"')+field('Catatan lanjutan *','lanjut','area','','required placeholder="Latihan mandiri di rumah"'))}
+    ${card('', `<label>Status penutupan *</label><div class="close-status-options" role="radiogroup" aria-label="Status penutupan">${['Selesai','Dihentikan'].map(s=>`<label class="close-status-option"><input type="radio" name="status" value="${s}" required>${s}</label>`).join('')}</div>
     <div id="alasanPenutupan" class="field" hidden><label for="alasanTutup">Keterangan Alasan</label><input id="alasanTutup" type="text" name="alasan" disabled placeholder="Tuliskan alasan program dihentikan"></div>`)}
     <div class="actions">${link('Batal','tutup')}<button class="btn primary">Simpan Status</button></div></form>`, {back:'tutup'}); },
 
-  ditutup: () => { const t = pilih.tutup; return T('program','Program Ditutup', `
+  ditutup: () => { const t = pilih.tutup, tanggalDitutup = t.tanggal
+    ? new Date(`${t.tanggal}T00:00:00`).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})
+    : '16 November 2026'; return T('program','Program Ditutup', `
     ${card('Program Tertutup', cols([['Pasien',t.nama],['Pencapaian Target',t.capai],['Kondisi Akhir',t.kondisi],['Catatan Lanjutan',t.lanjut], ...(t.status==='Dihentikan'?[['Keterangan Alasan',t.alasan]]:[])]))}
-    <div class="note">ðŸ”’ &nbsp;Sesi baru tidak dapat ditambahkan karena program sudah ditutup.</div>
-    ${card('Status Program', `${badge(t.status, t.status==='Dihentikan'?'stop':'done')}<p style="margin-top:20px">Ditutup pada 16 November 2026</p>`)}`, {back:'tutup'}); },
+    <div class="note">ⓘ &nbsp;Sesi baru tidak dapat ditambahkan karena program sudah ditutup.</div>
+    ${card('Status Program', `${badge(t.status, t.status==='Dihentikan'?'stop':'done')}<p style="margin-top:20px">Ditutup pada ${tanggalDitutup}</p>`)}`, {back:'tutup'}); },
 
   catatan: () => {
     const aktif = program.filter(p=>p.rencanaData);
@@ -294,7 +327,7 @@ Object.assign(pages, {
     ];
     const berlanjut=rows.filter(r=>r.status==='Berlangsung').length, selesai=rows.filter(r=>r.status==='Selesai').length, belum=rows.filter(r=>r.status==='Belum Mulai').length;
     const tanggalOptions=[...new Set(rows.map(r=>r.tanggalText).filter(Boolean))], programOptions=[...new Set(rows.map(r=>r.namaProgram).filter(Boolean))];
-    const baris=rows.map((r,i)=>`<tr data-status="${esc(r.status)}" data-tanggal="${esc(r.tanggalText)}" data-program="${esc(r.namaProgram)}"><td>${i+1}.</td><td>${esc(r.nama)}</td><td>${esc(r.namaProgram)}</td><td>${r.selesai} / ${r.total} Sesi</td><td>${r.tanggal?esc(tgl(r.tanggal)):r.status==='Belum Mulai'?'<span class="muted">Belum ada sesi</span>':'â€”'}</td><td>${r.programIndex>=0?`${btn('Lihat Progress','lihatProgressProgram','sm',r.programIndex)} ${btn('Catat Sesi','catatProgram','primary sm',r.programIndex)}`:`${btn('Lihat Progress','lihatProgressDummy','sm',r.dummyIndex)} ${btn('Catat Sesi','catatDummy','primary sm',r.dummyIndex)}`}</td></tr>`);
+    const baris=rows.map((r,i)=>`<tr data-status="${esc(r.status)}" data-tanggal="${esc(r.tanggalText)}" data-program="${esc(r.namaProgram)}"><td>${i+1}.</td><td>${esc(r.nama)}</td><td>${esc(r.namaProgram)}</td><td>${r.selesai} / ${r.total} Sesi</td><td>${r.tanggal?esc(tgl(r.tanggal)):r.status==='Belum Mulai'?'<span class="muted">Belum ada sesi</span>':'-'}</td><td>${r.programIndex>=0?`${btn('Lihat Progress','lihatProgressProgram','sm',r.programIndex)} ${btn('Catat Sesi','catatProgram','primary sm',r.programIndex)}`:`${btn('Lihat Progress','lihatProgressDummy','sm',r.dummyIndex)} ${btn('Catat Sesi','catatDummy','primary sm',r.dummyIndex)}`}</td></tr>`);
     return T('catatan','Catatan Sesi', `${search('Cari nama lengkap pasien...')}
       <div class="row mb"><select id="filterTanggalCatatan" style="width:auto"><option value="">Semua Tanggal</option>${tanggalOptions.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select><select id="filterProgramCatatan" style="width:auto"><option value="">Semua Program Terapi</option>${programOptions.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('')}</select></div>
       ${chips([[`Semua (${rows.length})`,''],[`Berlangsung (${berlanjut})`,'Berlangsung'],[`Selesai (${selesai})`,'Selesai'],[`Belum Mulai (${belum})`,'Belum Mulai']])}
@@ -313,14 +346,14 @@ Object.assign(pages, {
       return T('catatan','Lihat Progress Sesi',tampilanProgressSesi({nama:p.nama,tujuan:p.tujuanKunjungan,terapis:p.terapis,namaProgram:p.prog,total,sesi,index:pilih.sesiAktif,aksi:'catatProgram',arg:program.indexOf(p)}),{back:'catatan',sub:'Riwayat catatan sesi dan perkembangan terapi pasien.'});
     }
     return T('catatan','Lihat Progress Sesi', `
-    ${card('ðŸ‘¤ Sari Wulandari', `<div class="grid2">${info([['Tujuan Kunjungan','Nyeri punggung bawah'],['Jumlah Sesi','10 Sesi']])}${info([['Program Terapi','Terapi Nyeri Punggung Bawah'],['Progress Sesi','3 / 10 Sesi (30%)']])}</div>`,'tint')}
+    ${card('Sari Wulandari', `<div class="grid2">${info([['Tujuan Kunjungan','Nyeri punggung bawah'],['Jumlah Sesi','10 Sesi']])}${info([['Program Terapi','Terapi Nyeri Punggung Bawah'],['Progress Sesi','3 / 10 Sesi (30%)']])}</div>`,'tint')}
     <div class="with-side">${card('Perkembangan Skala Nyeri', `<svg viewBox="0 0 400 150" width="100%" role="img" aria-label="Grafik skala nyeri 3 sesi">
       <g stroke="#d3dcda">${[20,44,68,92,116].map(y=>`<path d="M30 ${y}H390"/>`).join('')}</g>
       <g font-size="10" fill="#6b7673">${[10,8,6,4,0].map((v,i)=>`<text x="8" y="${24+i*24}">${v}</text>`).join('')}${['Sesi 1','Sesi 2','Sesi 3'].map((s,i)=>`<text x="${55+i*140}" y="140">${s}</text>`).join('')}</g>
       <polyline points="70,56 210,68 350,80" fill="none" stroke="#0f6e61" stroke-width="2"/><polyline points="70,68 210,80 350,92" fill="none" stroke="#0f6e61" stroke-width="2"/>
       ${[[70,56],[210,68],[350,80]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="#0f6e61"/><circle cx="${x}" cy="${y+12}" r="5" fill="#fff" stroke="#0f6e61" stroke-width="2"/>`).join('')}</svg>
-      <p class="muted">â— Sebelum Terapi &nbsp; â—‹ Sesudah Terapi</p>`)}
-    ${card('Ringkasan Progress','<p class="muted">Dibagikan terapis Â· 16 November 2026</p><p>Skala nyeri menurun, mobilitas membaik, dan pasien lebih nyaman saat beraktivitas.</p>')}</div>
+      <p class="muted">Sebelum Terapi &nbsp; | &nbsp; Sesudah Terapi</p>`) }
+    ${card('Ringkasan Progress','<p class="muted">Dibagikan terapis - 16 November 2026</p><p>Skala nyeri menurun, mobilitas membaik, dan pasien lebih nyaman saat beraktivitas.</p>')}</div>
     <div class="with-side" style="grid-template-columns:200px minmax(0,1fr)">${card('Daftar Sesi (3)', [[3,16],[2,14],[1,12]].map(([s,d],i)=>`<button class="chip sesi ${i?'':'on'}" data-act="sesi" data-arg="${s}" style="display:block;width:100%;text-align:left;margin-bottom:8px">Sesi ke-${s}<br><small>${d} Nov 2026</small></button>`).join(''))}
     <div id="detailSesi">${detailSesi(3)}</div></div>`, {back:'catatan', sub:'Riwayat catatan sesi dan perkembangan terapi pasien.'});
   },

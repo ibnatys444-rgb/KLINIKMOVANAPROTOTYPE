@@ -20,7 +20,15 @@ const actions = {
   catatDummy: i => { pilih.catatanDummy = Number(i); delete pilih.sesiAktif; go('catat'); },
   eval: i => { pilih.program = program[i]; go('ringkasan'); },
   lihatVersi: i => { pilih.versiDetail = +i; go('versiDetail'); },
-  pilihTutup: i => { pilih.program = program[i]; go('formTutup'); },
+  pilihTutup: i => {
+    const p = pilih.program = program[i];
+    if (p.status === 'Dihentikan' || p.status === 'Selesai') {
+      detailPenutupanProgram(p);
+      go('ditutup');
+      return;
+    }
+    go('formTutup');
+  },
   step: n => { const el = $('#sesiBaru'); el.value = Math.max(+el.min || 1, +el.value + +n); },
   tanyaCheckin: () => confirmBox('?','Konfirmasi Check-in',`Apakah pasien ${esc(pilih.antrean.nama)} sudah hadir dan akan dilakukan check-in?`, btn('Batal','tutupModal')+btn('Ya, Check-in','yaCheckin','primary')),
   yaCheckin: () => {
@@ -51,6 +59,8 @@ const actions = {
   slot: (j, el) => {
     el.parentElement.querySelectorAll('.slot').forEach(b => b.classList.toggle('primary', b === el));
     pilih.jamBaru = j;
+    const slotInfo = $('#slotInfo');
+    if (slotInfo) slotInfo.hidden = false;
     if ($('#fBuat')) updateRingkasan();
   },
   tipe: (t, el) => {
@@ -102,6 +112,7 @@ const submits = {
     const item = pilih.jadwal, lama = rincianWaktuJadwal(item);
     const antreanLama = lama && antrean.find(a => a.nama === item.nama && a.tanggal === lama.tanggal && a.jam === lama.jam);
     item.waktu = `${tgl(d.tanggal)} · ${pilih.jamBaru}`; item.tgl = d.tanggal; item.jam = pilih.jamBaru;
+    item.statusJadwal = 'Dijadwalkan ulang';
     if (antreanLama) Object.assign(antreanLama, {tanggal:d.tanggal,jam:pilih.jamBaru,terapis:item.terapis||item.th,ruang:item.ruang||item.r});
     go('diperbarui');
   },
@@ -110,7 +121,7 @@ const submits = {
     const item = pilih.jadwal, lama = rincianWaktuJadwal(item);
     const antreanLama = lama && antrean.find(a => a.nama === item.nama && a.tanggal === lama.tanggal && a.jam === lama.jam);
     if (antreanLama) antreanLama.status = 'Batal';
-    item.waktu = ''; item.terapis = ''; item.s = 'Batal';
+    item.statusJadwal = 'Dibatalkan'; item.s = 'Batal';
     go('dibatalkan');
   },
   fNilai: d => {
@@ -155,17 +166,29 @@ const submits = {
   },
   fSesuaikan: d => {
     const p = pilih.program;
-    const versiLama = p.riwayatRencana || [{...versiTerapiAwal}];
+    const progres = hitungSesiProgram(p), versiLama = p.riwayatRencana?.length ? p.riwayatRencana : [{...versiTerapiAktif(p)}];
+    const jumlahSesi = Number(d.sesi);
     p.riwayatRencana = [...versiLama, {
       versi: versiLama[versiLama.length-1].versi + 1,
       tanggal: d.tanggal,
-      jumlahSesi: Number(d.sesi),
+      jumlahSesi,
       target: d.target,
       alasan: d.alasan
     }];
+    p.totalSesi = jumlahSesi;
+    p.sesiSelesai = progres.selesai;
+    p.sesi = `${progres.selesai} dari ${jumlahSesi}`;
     go('versi');
   },
-  fTutup: d => { pilih.program.status = d.status; pilih.tutup = {nama:pilih.program.nama, ...d}; go('ditutup'); },
+  fTutup: d => {
+    const p = pilih.program;
+    const now = new Date();
+    const tanggal = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    p.status = d.status;
+    p.penutupan = {nama:p.nama, ...d, tanggal};
+    pilih.tutup = p.penutupan;
+    go('ditutup');
+  },
   fSesi: d => {
     const p = pilih.program;
     if (Number.isInteger(pilih.catatanDummy)) {
@@ -268,6 +291,13 @@ document.addEventListener('input', e => {
 });
 
 document.addEventListener('change', e => {
+  if (e.target.matches('#fUlang input[name="tanggal"]')) {
+    pilih.jamBaru = '';
+    document.querySelectorAll('#fUlang .slot').forEach(button => button.classList.remove('primary'));
+    const slotInfo = $('#slotInfo');
+    if (slotInfo) slotInfo.hidden = true;
+    return;
+  }
   if (e.target.matches('#filterTanggalCatatan, #filterProgramCatatan')) return filterTabel();
   if (e.target.matches('#fBuat select[name="terapis"], #fBuat select[name="ruang"]')) {
     pilih.slotBuat = '';
@@ -287,6 +317,11 @@ document.addEventListener('change', e => {
 
 document.addEventListener('submit', e => {
   e.preventDefault();
+  if (e.target.id === 'fUlang' && !pilih.jamBaru) {
+    alert('Pilih jam jadwal baru sebelum menyimpan.');
+    document.querySelector('#fUlang .slot:not(:disabled)')?.focus();
+    return;
+  }
   const fd = new FormData(e.target), d = Object.fromEntries(fd);
   if (d.jenis) d.jenis = fd.getAll('jenis');
   submits[e.target.id]?.(d, e.target);
