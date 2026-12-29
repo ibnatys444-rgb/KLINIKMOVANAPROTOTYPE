@@ -7,15 +7,47 @@ const actions = {
   noshow: i => { pilih.antrean = antrean[i]; go('noshow'); },
   profil: i => { pilih.pasien = pasien[i]; go('profil'); },
   nilai: i => { pilih.penilaian = penilaian[i]; go('nilai'); },
-  buatRencana: i => { pilih.rencana = rencana[i]; go('buatRencana'); },
+  buatRencana: i => {
+    pilih.rencana = rencana[i];
+    const p = penilaian.find(x=>x.nama===pilih.rencana.nama);
+    if (!hasilPenilaianLengkap(p) || p.hasil.butuh !== 'Perlu program terapi (beberapa sesi)') return alert('Rencana lanjutan hanya tersedia untuk pasien dengan Penilaian Awal lengkap yang membutuhkan beberapa sesi terapi.');
+    go('buatRencana');
+  },
+  lihatProgressProgram: i => { delete pilih.catatanDummy; delete pilih.sesiAktif; pilih.program = program[i]; go('progress'); },
+  lihatProgressDummy: i => { pilih.catatanDummy = Number(i); delete pilih.sesiAktif; go('progress'); },
+  pilihCatatanSesi: i => { pilih.sesiAktif = Number(i); render(); },
+  catatProgram: i => { delete pilih.catatanDummy; delete pilih.sesiAktif; pilih.program = program[i]; go('catat'); },
+  catatDummy: i => { pilih.catatanDummy = Number(i); delete pilih.sesiAktif; go('catat'); },
   eval: i => { pilih.program = program[i]; go('ringkasan'); },
   lihatVersi: i => { pilih.versiDetail = +i; go('versiDetail'); },
   pilihTutup: i => { pilih.program = program[i]; go('formTutup'); },
   step: n => { const el = $('#sesiBaru'); el.value = Math.max(+el.min || 1, +el.value + +n); },
   tanyaCheckin: () => confirmBox('?','Konfirmasi Check-in',`Apakah pasien ${esc(pilih.antrean.nama)} sudah hadir dan akan dilakukan check-in?`, btn('Batal','tutupModal')+btn('Ya, Check-in','yaCheckin','primary')),
-  yaCheckin: () => { pilih.antrean.status = 'Menunggu'; go('checkinOk'); },
+  yaCheckin: () => {
+    const item = pilih.antrean;
+    item.status = 'Sedang Berlangsung';
+    item.hadir = true;
+    item.waktuCheckin = new Date().toISOString();
+    const janji = jadwal.find(j => {
+      if (j.nama !== item.nama) return false;
+      const waktu = rincianWaktuJadwal(j);
+      return waktu && waktu.tanggal === (item.tanggal || item.tgl) && waktu.jam === item.jam;
+    });
+    if (janji) { janji.s = 'Sedang Berlangsung'; janji.hadir = true; }
+    go('checkinOk');
+  },
   tanyaNoshow: () => confirmBox('⚠','Konfirmasi No-show',`Apakah pasien ${esc(pilih.antrean.nama)} dinyatakan tidak hadir (No-show)?`, btn('Batal','tutupModal')+btn('Ya, No-show','yaNoshow','danger'),'red'),
-  yaNoshow: () => { pilih.antrean.status = 'No-show'; go('noshowOk'); },
+  yaNoshow: () => {
+    const item = pilih.antrean;
+    item.status = 'No-show';
+    const janji = jadwal.find(j => {
+      if (j.nama !== item.nama) return false;
+      const waktu = rincianWaktuJadwal(j);
+      return waktu && waktu.tanggal === (item.tanggal || item.tgl) && waktu.jam === item.jam;
+    });
+    if (janji) janji.s = 'No-show';
+    go('noshowOk');
+  },
   slot: (j, el) => {
     el.parentElement.querySelectorAll('.slot').forEach(b => b.classList.toggle('primary', b === el));
     pilih.jamBaru = j;
@@ -45,16 +77,81 @@ const sukses = (title, text, to) => confirmBox('✓', title, text, btn('Selesai'
 const submits = {
   fBuat: d => {
     const nama = d.nama || d.cari;
-    jadwal.unshift({nama, telp: d.telp || (pasien.find(p=>p[0]===nama)||[])[1] || '-', waktu:`${tgl(d.tanggal)} · ${pilih.slotBuat}`, terapis:d.terapis});
+    const telp = d.telp || (pasien.find(p=>p[0]===nama)||[])[1] || '-';
+    const kn = d.kn || d.dnama;
+    const kt = d.kt || d.dtelp;
+    const lama = pasien.find(p => p[0] === nama || (d.telp && p[1] === d.telp));
+    if (lama) {
+      lama[1] = telp;
+      if (d.lahir) lama[3] = d.lahir;
+      if (d.jk) lama[4] = d.jk;
+      if (kn) lama[5] = kn;
+      if (kt) lama[6] = kt;
+    } else if (d.nama) {
+      pasien.unshift([nama, telp, '', d.lahir || '-', d.jk || '-', kn || '-', kt || '-']);
+    }
+    const tujuan = String(d.tujuan || '').trim() || 'Konsultasi terapi';
+    jadwal.unshift({nama, telp, waktu:`${tgl(d.tanggal)} · ${pilih.slotBuat}`, tanggal:d.tanggal, jam:pilih.slotBuat, terapis:d.terapis, ruang:d.ruang, tujuan, status:'Terjadwal', lahir:d.lahir || lama?.[3], jk:d.jk || lama?.[4], kn:kn || lama?.[5], kt:kt || lama?.[6]});
+    if (!antrean.some(a => a.nama === nama && a.tanggal === d.tanggal && a.jam === pilih.slotBuat)) {
+      antrean.unshift({nama, tanggal:d.tanggal, jam:pilih.slotBuat, terapis:d.terapis, ruang:d.ruang, status:'Menunggu'});
+    }
     sukses('Janji Berhasil Disimpan', `${esc(nama)} · ${tgl(d.tanggal)} · ${pilih.slotBuat}`, 'janji');
   },
-  fUlang: d => { pilih.tglBaru = d.tanggal; pilih.alasan = d.alasan; pilih.jadwal.waktu = `${tgl(d.tanggal)} · ${pilih.jamBaru}`; go('diperbarui'); },
-  fBatal: d => { pilih.alasan = d.alasan; pilih.jadwal.waktu = ''; pilih.jadwal.terapis = ''; go('dibatalkan'); },
-  fNilai: d => { Object.assign(pilih.penilaian, {sudah:true, hasil:d}); sukses('Penilaian Awal Berhasil Disimpan', `${pilih.penilaian.nama} · Skala nyeri ${d.nyeri}/10 · ${d.butuh}`, 'penilaian'); },
+  fUlang: d => {
+    pilih.tglBaru = d.tanggal; pilih.alasan = d.alasan;
+    const item = pilih.jadwal, lama = rincianWaktuJadwal(item);
+    const antreanLama = lama && antrean.find(a => a.nama === item.nama && a.tanggal === lama.tanggal && a.jam === lama.jam);
+    item.waktu = `${tgl(d.tanggal)} · ${pilih.jamBaru}`; item.tgl = d.tanggal; item.jam = pilih.jamBaru;
+    if (antreanLama) Object.assign(antreanLama, {tanggal:d.tanggal,jam:pilih.jamBaru,terapis:item.terapis||item.th,ruang:item.ruang||item.r});
+    go('diperbarui');
+  },
+  fBatal: d => {
+    pilih.alasan = d.alasan;
+    const item = pilih.jadwal, lama = rincianWaktuJadwal(item);
+    const antreanLama = lama && antrean.find(a => a.nama === item.nama && a.tanggal === lama.tanggal && a.jam === lama.jam);
+    if (antreanLama) antreanLama.status = 'Batal';
+    item.waktu = ''; item.terapis = ''; item.s = 'Batal';
+    go('dibatalkan');
+  },
+  fNilai: d => {
+    Object.assign(pilih.penilaian, {sudah:true, hasil:d});
+    simpan();
+    const p = pilih.penilaian;
+    const tujuan = String(p.tujuan || '').trim() || 'Konsultasi terapi';
+    sukses('Penilaian Awal Berhasil Disimpan', `${esc(p.nama)} - ${esc(tujuan)}<br>Skala nyeri ${esc(d.nyeri)}/10 - ${esc(d.butuh)}`, 'penilaian');
+  },
   fRencana: d => {
     if (!d.jenis) return alert('Pilih minimal satu jenis intervensi terapi.');
+    const sumberPenilaian = penilaian.find(p=>p.nama===pilih.rencana.nama);
+    if (!hasilPenilaianLengkap(sumberPenilaian) || sumberPenilaian.hasil.butuh !== 'Perlu program terapi (beberapa sesi)') return alert('Rencana terapi tidak dapat disimpan karena pasien belum memenuhi syarat program lanjutan.');
     pilih.rencana.ada = true;
-    sukses('Rencana Terapi Berhasil Disimpan', `${pilih.rencana.nama} · ${esc(d.sesi)} sesi · ${d.frek}<br>Status program: Sedang Berjalan.`, 'rencana');
+    const penilaianPasien = sumberPenilaian;
+    if (penilaianPasien) {
+      penilaianPasien.rencanaAda = true;
+      penilaianPasien.rencanaData = {tujuan:d.tujuan,sesi:d.sesi,frek:d.frek,target:d.target,jenis:d.jenis,cat:d.cat};
+    }
+    pilih.rencana.detail = {tujuan:d.tujuan,sesi:d.sesi,frek:d.frek,target:d.target,jenis:d.jenis,cat:d.cat};
+    let programPasien = program.find(p=>p.nama===pilih.rencana.nama);
+    if (!programPasien) {
+      programPasien = {nama:pilih.rencana.nama,status:'Aktif',riwayatSesi:[]};
+      program.unshift(programPasien);
+    }
+    Object.assign(programPasien, {
+      prog:d.tujuan,
+      tujuanKunjungan:pilih.rencana.tujuan,
+      tanggalPenilaian:pilih.rencana.tgl,
+      terapis:penilaianPasien?.terapis||'',
+      rencanaData:{tujuan:d.tujuan,sesi:Number(d.sesi),frek:d.frek,target:d.target,jenis:d.jenis,cat:d.cat},
+      hasilAwal:{...(penilaianPasien?.hasil||{})},
+      totalSesi:Number(d.sesi),
+      sesiSelesai:Number(programPasien.sesiSelesai||0),
+      riwayatSesi:programPasien.riwayatSesi||[],
+      status:'Aktif'
+    });
+    programPasien.sesi = `${programPasien.sesiSelesai} dari ${programPasien.totalSesi}`;
+    pilih.program = programPasien;
+    simpan();
+    sukses('Rencana Terapi Berhasil Disimpan', `${pilih.rencana.nama} · ${esc(d.sesi)} sesi · ${d.frek}<br>Program sudah tersedia di Catatan Sesi.`, 'catatan');
   },
   fSesuaikan: d => {
     const p = pilih.program;
@@ -69,7 +166,33 @@ const submits = {
     go('versi');
   },
   fTutup: d => { pilih.program.status = d.status; pilih.tutup = {nama:pilih.program.nama, ...d}; go('ditutup'); },
-  fSesi: () => sukses('Catatan Sesi Berhasil Disimpan', 'Sari Wulandari · Sesi ke-3', 'catatan'),
+  fSesi: d => {
+    const p = pilih.program;
+    if (Number.isInteger(pilih.catatanDummy)) {
+      const row = catatan[pilih.catatanDummy];
+      if (!row) return alert('Data program sesi tidak ditemukan.');
+      const selesai = Number(row[2] || 0), total = Number(row[3] || 0);
+      const sesi = {nomor:selesai+1,tanggal:d.tanggal,tindakan:d.tindakan,nyeriSebelum:Number(row[5]||0),nyeriSesudah:Number(d.nyeri),ringkas:d.ringkas||'',latihan:latihan.map(l=>({...l}))};
+      row[7] = [...(row[7]||[]),sesi];
+      row[2] = Math.min(total, selesai+1);
+      row[4] = d.tanggal;
+      row[5] = Number(d.nyeri);
+      row[6] = d.ringkas || row[6];
+      simpan();
+      sukses('Catatan Sesi Berhasil Disimpan', `${esc(row[0])} · Sesi ke-${sesi.nomor} dari ${total}<br>Nyeri ${sesi.nyeriSebelum}/10 → ${sesi.nyeriSesudah}/10`, 'catatan');
+      return;
+    }
+    if (!p?.rencanaData) return sukses('Catatan Sesi Berhasil Disimpan', 'Catatan sesi berhasil disimpan.', 'catatan');
+    const total = Number(p.totalSesi || p.rencanaData.sesi || 0);
+    const nomor = Number(p.sesiSelesai || 0) + 1;
+    const sesi = {nomor,tanggal:d.tanggal,tindakan:d.tindakan,nyeriSebelum:Number(p.riwayatSesi?.at(-1)?.nyeriSesudah ?? p.hasilAwal?.nyeri ?? 0),nyeriSesudah:Number(d.nyeri),ringkas:d.ringkas||'',latihan:latihan.map(l=>({...l}))};
+    p.riwayatSesi = [...(p.riwayatSesi||[]),sesi];
+    p.sesiSelesai = nomor;
+    p.sesi = `${nomor} dari ${total}`;
+    if (nomor >= total) p.status = 'Selesai';
+    simpan();
+    sukses('Catatan Sesi Berhasil Disimpan', `${esc(p.nama)} · Sesi ke-${nomor} dari ${total}<br>Nyeri ${sesi.nyeriSebelum}/10 → ${sesi.nyeriSesudah}/10`, 'catatan');
+  },
   fLatihan: (d, form) => {
     const i = form.dataset.i;
     if (i === '') latihan.push(d); else latihan[i] = d;
@@ -93,9 +216,16 @@ function filterTabel(){
   const q = ($('.search')?.value || '').toLowerCase();
   const chip = document.querySelector('.chip[data-filter].on')?.dataset.filter || '';
   const iso = $('#filterTgl')?.value;
+  const tanggalCatatan = $('#filterTanggalCatatan')?.value || '';
+  const programCatatan = $('#filterProgramCatatan')?.value || '';
   document.querySelectorAll('tbody tr').forEach(tr => {
     const teks = tr.textContent + ' ' + (tr.dataset.status || '');
-    tr.hidden = !(teks.toLowerCase().includes(q) && teks.includes(chip) && (!iso || teks.includes(tgl(iso))));
+    const cocokCari = teks.toLowerCase().includes(q);
+    const cocokStatus = !chip || (tr.dataset.status || teks).includes(chip);
+    const cocokTanggal = !tanggalCatatan || tr.dataset.tanggal === tanggalCatatan;
+    const cocokProgram = !programCatatan || tr.dataset.program === programCatatan;
+    const cocokTanggalLama = !iso || teks.includes(tgl(iso));
+    tr.hidden = !(cocokCari && cocokStatus && cocokTanggal && cocokProgram && cocokTanggalLama);
   });
 }
 
@@ -115,23 +245,36 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('input', e => {
-  if (e.target.matches('.search, #filterTgl')) filterTabel();
+  if (e.target.matches('.search, #filterTgl, #filterTanggalCatatan, #filterProgramCatatan')) filterTabel();
   if (e.target.name === 'nyeri') {
     $('#nyeriVal').textContent = e.target.value;
     $('#nyeriTxt').textContent = level(e.target.value);
+    e.target.style.setProperty('--range-progress', `${Number(e.target.value)*10}%`);
+    e.target.closest('.pain')?.querySelectorAll('.scale span').forEach((tick,index) => {
+      tick.classList.toggle('passed', index <= Number(e.target.value));
+      tick.classList.toggle('current', index === Number(e.target.value));
+    });
     if ($('#sesudah')) $('#sesudah').textContent = e.target.value;
   }
+  if (e.target.matches('#fSesi input[name="tanggal"]')) $('#ringkasanTanggal').textContent = tgl(e.target.value) || 'Belum dipilih';
+  if (e.target.matches('#fSesi input[name="tindakan"]')) $('#ringkasanTindakan').textContent = e.target.value || 'Belum dicatat';
   if (e.target.closest('#fBuat')) {
-    if (['tanggal','terapis'].includes(e.target.name)) {
-      const f = $('#fBuat'), siap = f.tanggal.value && f.terapis.value;
+    if (['tanggal','terapis','ruang'].includes(e.target.name)) {
       pilih.slotBuat = '';
-      $('#slots').innerHTML = siap ? slotButtons() : '<span class="muted">Belum tersedia</span>';
+      perbaruiSlotJanji();
     }
     updateRingkasan();
   }
 });
 
 document.addEventListener('change', e => {
+  if (e.target.matches('#filterTanggalCatatan, #filterProgramCatatan')) return filterTabel();
+  if (e.target.matches('#fBuat select[name="terapis"], #fBuat select[name="ruang"]')) {
+    pilih.slotBuat = '';
+    perbaruiSlotJanji();
+    updateRingkasan();
+    return;
+  }
   if (!e.target.matches('#fTutup input[name="status"]')) return;
   const alasan = $('#alasanPenutupan');
   const input = alasan.querySelector('input[name="alasan"]');
@@ -153,7 +296,17 @@ function render(){
   closeModal();
   $('#app').innerHTML = pages[PAGE]();
   document.querySelectorAll('a[href^="#"]').forEach(a => a.setAttribute('href', url(a.getAttribute('href').slice(1))));
-  if ($('#fBuat')) { pilih.slotBuat = ''; updateRingkasan(); }
+  if ($('#fBuat')) {
+    const f = $('#fBuat');
+    const pasienAwal = pasien.find(p => p[0] === f.cari.value);
+    tampilkanPasienTerpilih(pasienAwal);
+    f.terapis.value = 'Rani';
+    f.ruang.value = 'Ruang Terapi 2';
+    pilih.slotBuat = '';
+    perbaruiSlotJanji();
+    updateRingkasan();
+  }
 }
 muat();
+normalisasiCatatanSesi();
 render();

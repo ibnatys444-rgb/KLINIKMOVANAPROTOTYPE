@@ -22,9 +22,10 @@ const table = (heads, rows, total) => `<div class="table-card"><table><thead><tr
   <div class="pager"><span>Menampilkan 1–10 dari ${total}</span><span>10 baris per halaman &nbsp;<button disabled>‹</button> <button class="on">1</button> <button>2</button> <button>3</button> <button>›</button></span></div>` : ''}</div>`;
 const search = ph => `<div class="field"><input class="search" type="search" placeholder="${ph}"></div>`;
 const chips = list => `<div class="chips">${list.map(([l,f],i)=>`<button class="chip ${i?'':'on'}" data-filter="${f}">${l}</button>`).join('')}</div>`;
-const slider = val => `<div class="pain"><div style="flex:1"><input type="range" name="nyeri" min="0" max="10" value="${val}">
-  <div class="scale">${[...Array(11).keys()].map(n=>`<span>${n}</span>`).join('')}</div><small class="muted">0 = tidak nyeri, 10 = sangat nyeri</small></div>
+const slider = val => { const nilai = Math.max(0,Math.min(10,Number(val)||0)); return `<div class="pain"><div class="pain-track"><input class="pain-range" type="range" name="nyeri" min="0" max="10" value="${nilai}" style="--range-progress:${nilai*10}%">
+  <div class="scale">${[...Array(11).keys()].map(n=>`<span style="--tick-position:${n*10}%" class="${n<=nilai?'passed':''} ${n===nilai?'current':''}">${n}</span>`).join('')}</div><small class="muted scale-caption">0 = tidak nyeri, 10 = sangat nyeri</small></div>
   <div class="pain-box"><span id="nyeriVal">${val}</span><small id="nyeriTxt">${level(val)}</small></div></div>`;
+};
 function level(n){ return n==0 ? 'Tidak nyeri' : n<=3 ? 'Ringan' : n<=6 ? 'Sedang' : 'Berat'; }
 
 function layout(role, active, title, body, {back, sub, extra='', className=''} = {}){

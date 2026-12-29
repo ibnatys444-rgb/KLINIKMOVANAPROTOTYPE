@@ -67,7 +67,7 @@ document.addEventListener('submit',e=>{
  if(f.id=='fEx'){ex.push(`${v.n} (${v.r} repetisi, ${v.s} set, ${v.f}x/hari): ${v.i}`);$('#exl').innerHTML=ex.map(t=>`<li>${esc(t)}</li>`).join('');$('#dlg').close();return}
  if(f.id=='fJanji'){
   let pid=arg!=null?J(arg).pid:v.pid;
-  if(v.nama){pid=db.p.length;db.p.push({id:pid,n:v.nama,tel:v.tel,goal:v.goal||'-',nilai:null,plan:null,sesi:[]})}
+  if(v.nama){pid=db.p.length;db.p.push({id:pid,n:v.nama,tel:v.tel,lahir:v.lahir,jk:v.jk,kn:v.kn||v.dnama,kt:v.kt||v.dtelp,goal:v.goal||'-',nilai:null,plan:null,sesi:[]})}
   const data={pid:+pid,tgl:v.tgl,jam:v.jam,th:v.th,r:v.r,s:'Terjadwal'};
   arg!=null?Object.assign(J(arg),data):db.j.push({id:db.j.length,...data});
   save();go('jadwal');toast('Janji tersimpan')}

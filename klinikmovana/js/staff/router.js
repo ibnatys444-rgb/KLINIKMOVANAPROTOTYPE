@@ -32,7 +32,7 @@ const PATH = {
 };
 const PAGE = document.body.dataset.page, ROOT = document.body.dataset.root || '';
 const url = h => ROOT + PATH[h];
-const DAFTAR = {jadwal, antrean, pasien, penilaian, rencana, program, latihan};
+const DAFTAR = {jadwal, antrean, pasien, penilaian, rencana, program, latihan, catatan};
 function simpan(){
   const idx = {}, lain = {...pilih};
   for (const k in DAFTAR) if (k in pilih) { idx[k] = DAFTAR[k].indexOf(pilih[k]); delete lain[k]; }
@@ -41,7 +41,7 @@ function simpan(){
 function muat(){
   const s = JSON.parse(sessionStorage.getItem('movana') || 'null');
   if (!s) return;
-  for (const k in DAFTAR) DAFTAR[k].splice(0, DAFTAR[k].length, ...s.data[k]);
+  for (const k in DAFTAR) if (Array.isArray(s.data[k])) DAFTAR[k].splice(0, DAFTAR[k].length, ...s.data[k]);
   Object.assign(pilih, s.lain);
   for (const k in s.idx) if (s.idx[k] >= 0) pilih[k] = DAFTAR[k][s.idx[k]];
 }
