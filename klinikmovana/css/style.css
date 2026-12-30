@@ -38,9 +38,12 @@ input[type=checkbox]{accent-color:var(--pri)}
 
 /* === Portal Pasien (Mobile-first fleksibel) === */
 :root{--pt-teal:#0A564D;--pt-teal-d:#08453E;--pt-mint:#CEF0E9;--pt-cream:#F6EBD8;--pt-cream-tx:#5B4B30;--pt-red:#B91C1C;--pt-red-soft:#FBD1CF;--pt-gray:#EEF1F0;--pt-border:#D6DFDD}
-body.patient-mode{display:block;background:#F0F4F3;padding:0;min-height:100vh;min-height:100dvh;overflow-x:hidden}
-body.patient-mode main{padding:0;width:100%;max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;background:#FFFFFF;display:flex;flex-direction:column;border-radius:0;box-shadow:0 0 0 1px #E1E8E6,0 12px 32px rgba(11,59,53,.08);position:relative}
-@media(max-width:768px){body.patient-mode{background:#FFFFFF}body.patient-mode main{max-width:100%;box-shadow:none;margin:0;border-radius:0}}
+body.patient-mode{display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at top,#E8F3F0 0%,#D9E5E2 100%);padding:24px 16px;min-height:100vh;min-height:100dvh;overflow-x:hidden}
+body.patient-mode main{padding:0;flex:none;width:345px;max-width:100%;height:min(740px,calc(100dvh - 48px));min-height:0;margin:0 auto;background:#FFFFFF;display:flex;flex-direction:column;border-radius:32px;border:8px solid #141D1B;box-shadow:0 0 0 2px #2F3E3B,0 24px 60px rgba(11,59,53,.24);position:relative;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#CBD5D3 transparent}
+body.patient-mode main::-webkit-scrollbar{width:5px}
+body.patient-mode main::-webkit-scrollbar-thumb{background:#CBD5D3;border-radius:99px}
+body.patient-mode .pt-head{flex:none}
+@media(max-width:768px){body.patient-mode{display:block;background:#FFFFFF;padding:0}body.patient-mode main{width:100%;max-width:100%;height:auto;min-height:100vh;min-height:100dvh;border:0;border-radius:0;box-shadow:none;margin:0;overflow:visible}}
 .pt-head{background:linear-gradient(135deg,#0E7366 0%,#094D45 100%);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) clamp(16px,4vw,20px) 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:0;position:sticky;top:0;z-index:20;box-shadow:0 6px 18px rgba(9,77,69,.14);margin-bottom:0;overflow:hidden}
 .pt-head::before{content:"";position:absolute;top:-36px;right:-24px;width:128px;height:128px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14) 0%,rgba(255,255,255,0) 70%);pointer-events:none}
 .pt-head.is-sub{padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:13px;border-radius:0}
@@ -90,7 +93,7 @@ body.patient-mode main{padding:0;width:100%;max-width:480px;margin:0 auto;min-he
 .pt-kv-row:last-child{border-bottom:0}
 .pt-kv-k{color:#5D6B68}
 .pt-kv-v{font-weight:700;color:#141D1B;text-align:right}
-.pt-foot{padding:12px clamp(14px,4vw,20px) calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;background:#fff}
+.pt-foot{flex:none;padding:12px clamp(14px,4vw,20px) calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;background:#fff}
 .pt-field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#141D1B}
 .pt-field textarea,.pt-field input[type=date]{width:100%;border:1px solid #BFCAC7;border-radius:10px;padding:10px 12px;font:400 13px/19px 'Instrument Sans',system-ui,sans-serif;color:#141D1B;background:#fff}
 .pt-date-box{position:relative;display:flex;align-items:center;justify-content:space-between;width:100%;height:46px;border:1px solid #BFCAC7;border-radius:10px;padding:0 14px;background:#fff;font:400 14px/20px 'Instrument Sans',system-ui,sans-serif;color:#141D1B;cursor:pointer}
@@ -131,7 +134,7 @@ body.patient-mode main{padding:0;width:100%;max-width:480px;margin:0 auto;min-he
 .pt-pain-box.on{background:var(--pt-teal);border-color:var(--pt-teal);color:#fff}
 .pt-pain-box b{font-size:20px;line-height:24px;font-weight:700}
 .pt-pain-box span{font-size:10px;line-height:13px;font-weight:500}
-.pt-bnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;padding:0;gap:0;border-top:1px solid #DDE4E2;background:#fff;position:sticky;bottom:0;z-index:20;margin-top:auto}
+.pt-bnav{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;padding:0;gap:0;border-top:1px solid #DDE4E2;background:#fff;position:sticky;bottom:0;z-index:20;margin-top:auto}
 .pt-bnav button{width:100%;background:transparent;border:0;border-top:3px solid transparent;border-radius:0;padding:10px 6px calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:500;color:#4A5553;cursor:pointer;text-align:center}
 .pt-bnav button.on{background:transparent;border-top-color:var(--pt-teal);color:var(--pt-teal);font-weight:700}
 .pt-visit{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--pt-border);border-radius:12px;padding:12px 14px;background:#fff}
