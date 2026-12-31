@@ -306,12 +306,9 @@ Object.assign(V,{
   return ptHead('Laporan Pra-Sesi',{back:'p_janji'})+`<form id="fPtPraSesi" style="flex:1;display:flex;flex-direction:column" novalidate>
    <input type="hidden" name="jid" value="${j.id}">
    <div class="pt-body">
-    <div class="pt-notice pt-notice-row">
-     <div>
-      <div style="font-weight:600;color:#4A3F2B">${esc(fmtDateLong(j.tgl).replace(BLN.find(b=>fmtDateLong(j.tgl).includes(b))||'',x=>x.slice(0,3)))} · ${esc(fmtJamRange(j).replace(' - ','–'))}</div>
-      <div>${esc(j.th)}</div>
-     </div>
-     <b style="white-space:nowrap;font-size:11px">Terisi otomatis</b>
+    <div class="pt-notice">
+     <div style="font-weight:600;color:#4A3F2B">${esc(fmtDateLong(j.tgl).replace(BLN.find(b=>fmtDateLong(j.tgl).includes(b))||'',x=>x.slice(0,3)))} · ${esc(fmtJamRange(j).replace(' - ','–'))}</div>
+     <div>${esc(j.th)}</div>
     </div>
     <div class="pt-card" style="gap:8px">
      <div style="font-size:13px;font-weight:700;color:#141D1B">Kondisi nyeri saat ini (0–10)</div>

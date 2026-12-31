@@ -44,10 +44,10 @@ body.patient-mode main::-webkit-scrollbar{width:5px}
 body.patient-mode main::-webkit-scrollbar-thumb{background:#CBD5D3;border-radius:99px}
 body.patient-mode .pt-head{flex:none}
 @media(max-width:768px){body.patient-mode{display:block;background:#FFFFFF;padding:0}body.patient-mode main{width:100%;max-width:100%;height:auto;min-height:100vh;min-height:100dvh;border:0;border-radius:0;box-shadow:none;margin:0;overflow:visible}}
-.pt-head{background:linear-gradient(135deg,#0E7366 0%,#094D45 100%);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) clamp(16px,4vw,20px) 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:0;position:sticky;top:0;z-index:20;box-shadow:0 6px 18px rgba(9,77,69,.14);margin-bottom:0;overflow:hidden}
+.pt-head{background:linear-gradient(135deg,#0E7366 0%,#094D45 100%);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) clamp(16px,4vw,20px) 16px;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;border-radius:0;position:sticky;top:0;z-index:20;box-shadow:0 6px 18px rgba(9,77,69,.14);margin-bottom:0;overflow:hidden}
 .pt-head::before{content:"";position:absolute;top:-36px;right:-24px;width:128px;height:128px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14) 0%,rgba(255,255,255,0) 70%);pointer-events:none}
 .pt-head.is-sub{padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:13px;border-radius:0}
-.pt-head-l{display:flex;align-items:center;gap:12px;min-width:0;position:relative;z-index:1}
+.pt-head-l{flex:1;display:flex;align-items:center;gap:12px;min-width:0;position:relative;z-index:1}
 .pt-head-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
 .pt-head h1{font-family:'Red Hat Text','Instrument Sans',system-ui,sans-serif;font-size:18px;line-height:23px;font-weight:700;letter-spacing:-.01em;color:#fff;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pt-head.is-sub h1{font-size:16px;line-height:22px}
@@ -57,9 +57,21 @@ body.patient-mode .pt-head{flex:none}
 .pt-icon-btn:hover{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.28)}
 .pt-icon-btn:active{transform:scale(.93)}
 .pt-dot{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#EF4444;color:#fff;font-size:10px;line-height:15px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid #0A564D;box-shadow:0 2px 6px rgba(239,68,68,.4)}
+/* Khusus halaman Progress dan Latihan Rumah agar judul & ikon muat 1 baris */
+body[data-page="p_progress"] .pt-head{flex-wrap:nowrap;gap:6px;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 14px}
+body[data-page="p_progress"] .pt-head-l{flex:1;gap:8px;min-width:0}
+body[data-page="p_progress"] .pt-head h1{font-size:15px;line-height:20px;letter-spacing:-.02em}
+body[data-page="p_progress"] .pt-head-sub{font-size:11.5px;line-height:15px}
+body[data-page="p_progress"] .pt-head-r{gap:6px;flex:none}
+body[data-page="p_progress"] .pt-icon-btn{width:32px;height:32px;border-radius:10px}
+body[data-page="p_progress"] .pt-icon-btn svg{width:16px;height:16px}
+body[data-page="p_progress"] .pt-dot{top:-4px;right:-4px;min-width:15px;height:15px;padding:0 3px;font-size:9px;line-height:13px}
 .pt-body{flex:1;padding:16px clamp(14px,4vw,20px) 24px;display:flex;flex-direction:column;gap:14px;min-width:0}
 .pt-body.center{justify-content:center;align-items:center;text-align:center;padding:32px 24px}
 .pt-subbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+body[data-page="p_janji"] .pt-subbar{flex-wrap:nowrap;gap:6px}
+body[data-page="p_janji"] .pt-kicker{font-size:10.5px;line-height:15px;letter-spacing:.01em;white-space:nowrap;flex:1;min-width:0}
+body[data-page="p_janji"] .pt-pill-btn{padding:4px 8px;font-size:10px;line-height:14px;border-radius:7px;flex:none;white-space:nowrap}
 .pt-kicker{font-family:'Red Hat Text','Instrument Sans',system-ui,sans-serif;font-size:13px;line-height:18px;font-weight:700;letter-spacing:.03em;color:#0B3B35;text-transform:uppercase}
 .pt-pill-btn{background:var(--pt-mint);color:var(--pt-teal);border:1px solid var(--pt-teal);border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
 .pt-card{background:#fff;border:1px solid var(--pt-border);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
