@@ -1,4 +1,4 @@
-const $=s=>document.querySelector(s),KEY='movana3';
+const $=s=>document.querySelector(s),KEY='movana4';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const NAMES=['Sari Wulandari','Andi Pratama','Budi Hartono','Maya Putri','Rizky Saputra','Nina Lestari','Dimas Nugroho','Intan Permata','Fajar Hidayat','Rina Oktavia'];
 const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];

@@ -4,6 +4,7 @@ const ACT={
   go(MENU[r][0][0]);
  },
  out:()=>{location.href=ROOT+'index.html'},
+ resetDemo:()=>ask('Reset data demo?','Semua janji, laporan pra-sesi, dan notifikasi akan dikembalikan ke data awal.','Ya, reset',()=>{db=seed();save();render();toast('Data demo berhasil dikembalikan')}),
  re:id=>go('buat',+id),
  cancel:id=>ask('Batalkan janji?','Janji '+esc(P(J(id).pid).n)+' akan dibatalkan.','Ya, batalkan',()=>{J(id).s='Batal';save();render();toast('Janji dibatalkan')},1),
  in:id=>ask('Konfirmasi check-in',esc(P(J(id).pid).n)+' sudah hadir?','Ya, check-in',()=>{J(id).s='Menunggu';save();render();toast('Check-in berhasil. Nomor antrean A-'+String(+id+1).padStart(3,'0'))}),

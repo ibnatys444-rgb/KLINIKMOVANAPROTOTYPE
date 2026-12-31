@@ -18,8 +18,9 @@ login:()=>`<div class="card tint" style="max-width:440px;margin:8vh auto">
    </select>
   </label>
   <p class="mut" style="font-size:12px;margin:8px 0 0">Data tersinkron antar peran (Resepsionis, Terapis, Pasien) melalui <code>localStorage</code>.</p>
-  <div style="margin-top:12px">
+  <div class="row" style="margin-top:12px;margin-bottom:0">
    <a href="qr.html" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--pri);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:7px 12px;background:var(--card)">Buka di HP (Atur QR Code) →</a>
+   <button type="button" data-act="resetDemo" style="font-size:13px;padding:7px 12px">Reset Data Demo</button>
   </div>
  </div>
 </div>`
